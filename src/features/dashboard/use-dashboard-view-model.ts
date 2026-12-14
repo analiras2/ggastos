@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react';
 
 import { useCategoryAppearance } from '@/features/categories';
 import { useMonthSnapshot } from '@/features/closing';
@@ -16,8 +16,11 @@ import { useUncategorizedMonth } from '@/features/dashboard/use-uncategorized-mo
 import { UNCATEGORIZED_CATEGORY_ID } from '@/features/dashboard/uncategorized';
 import { useWalletPanel } from '@/features/dashboard/use-wallet-panel';
 
-export function useDashboardViewModel(): DashboardViewModel {
-  const [monthKey, setMonthKey] = useState<string>(currentMonthKey);
+// The month on screen lives in the app shell, so it survives tab switches and labels the tab.
+export function useDashboardViewModel(
+  monthKey: string,
+  setMonthKey: Dispatch<SetStateAction<string>>
+): DashboardViewModel {
   const monthDashboardQuery = useMonthDashboard(monthKey);
   const categoryAppearanceQuery = useCategoryAppearance();
   const monthSnapshotQuery = useMonthSnapshot(monthKey);
@@ -44,10 +47,10 @@ export function useDashboardViewModel(): DashboardViewModel {
       ? 'error'
       : 'ready';
 
-  const handlePrevMonth = useCallback(() => setMonthKey((current) => shiftMonthKey(current, -1)), []);
-  const handleNextMonth = useCallback(() => setMonthKey((current) => shiftMonthKey(current, 1)), []);
-  const handleGoToCurrentMonth = useCallback(() => setMonthKey(currentMonthKey()), []);
-  const handleSelectMonth = useCallback((selectedMonthKey: string) => setMonthKey(selectedMonthKey), []);
+  const handlePrevMonth = useCallback(() => setMonthKey((current) => shiftMonthKey(current, -1)), [setMonthKey]);
+  const handleNextMonth = useCallback(() => setMonthKey((current) => shiftMonthKey(current, 1)), [setMonthKey]);
+  const handleGoToCurrentMonth = useCallback(() => setMonthKey(currentMonthKey()), [setMonthKey]);
+  const handleSelectMonth = useCallback((selectedMonthKey: string) => setMonthKey(selectedMonthKey), [setMonthKey]);
   const handleOpenUncategorized = useCallback(
     () =>
       handleOpenCategory({

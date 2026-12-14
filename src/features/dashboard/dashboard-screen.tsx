@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,8 +19,13 @@ import { useStatementPrompt } from '@/features/dashboard/use-statement-prompt';
 import { useDashboardViewModel } from '@/features/dashboard/use-dashboard-view-model';
 import { useGreeting } from '@/features/dashboard/use-greeting';
 
-export function DashboardScreen() {
-  const viewModel = useDashboardViewModel();
+type DashboardScreenProps = {
+  monthKey: string;
+  onChangeMonth: Dispatch<SetStateAction<string>>;
+};
+
+export function DashboardScreen({ monthKey, onChangeMonth }: DashboardScreenProps) {
+  const viewModel = useDashboardViewModel(monthKey, onChangeMonth);
   const greeting = useGreeting();
   const notice = useDashboardNotice(viewModel);
   const { data, loadStatus } = viewModel;
