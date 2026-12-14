@@ -1,102 +1,60 @@
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GgastosColors, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
-import { MonthHeader } from '@/shared/ui/navigation/month-header';
+import { MonthTitleHeader } from '@/shared/ui/navigation/month-title-header';
 import { FLOATING_NAV_CONTENT_CLEARANCE } from '@/shared/ui/navigation/floating-nav-metrics';
-import { SyncStatusBanner } from '@/shared/ui/navigation/sync-status-banner';
-import { EmptyStateCard } from '@/shared/ui/cards/empty-state-card';
-import { KpiComparisonCard } from '@/shared/ui/cards/kpi-comparison-card';
-import { DashboardHero, HERO_GAP } from '@/features/dashboard/dashboard-hero';
-import { useCollapsingHeader } from '@/features/dashboard/use-collapsing-header';
-import { useGreeting } from '@/features/dashboard/use-greeting';
+import { MonthSummaryCard } from '@/shared/ui/cards/month-summary-card';
+import { NoticeCard } from '@/shared/ui/cards/notice-card';
+import { DashboardHeader } from '@/features/dashboard/dashboard-header';
 import { DashboardCategoriesSection } from '@/features/dashboard/dashboard-categories-section';
 import { DashboardSheets } from '@/features/dashboard/dashboard-sheets';
+import { EmptyMonth } from '@/features/dashboard/empty-month';
+import { useDashboardNotice } from '@/features/dashboard/use-dashboard-notice';
 import { useDashboardViewModel } from '@/features/dashboard/use-dashboard-view-model';
-
-const SCROLL_EVENT_THROTTLE_MS = 16;
+import { useGreeting } from '@/features/dashboard/use-greeting';
 
 export function DashboardScreen() {
   const viewModel = useDashboardViewModel();
   const greeting = useGreeting();
-  const collapse = useCollapsingHeader(HERO_GAP);
-  const { data, wallet, loadStatus, closeMonthBanner, monthKey, isMonthClosed, isClosingMonth } = viewModel;
+  const notice = useDashboardNotice(viewModel);
+  const { data, loadStatus } = viewModel;
+  const isEmpty = loadStatus === 'ready' && data.categories.length === 0 && !viewModel.uncategorized;
 
   return (
-    <SafeAreaView style={styles.screen} edges={[]}>
-      <Animated.ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: collapse.heroHeight + GgastosSpacing.space4 }]}
-        onScroll={collapse.onScroll}
-        scrollEventThrottle={SCROLL_EVENT_THROTTLE_MS}
-      >
-        <MonthHeader
-          month={data.month}
-          monthKey={monthKey}
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <DashboardHeader greeting={greeting} onPressSearch={viewModel.handleOpenSearch} />
+
+        {notice ? (
+          <NoticeCard title={notice.title} message={notice.message} actionLabel={notice.actionLabel} onAction={notice.onAction} />
+        ) : null}
+
+        <MonthTitleHeader
+          monthKey={viewModel.monthKey}
           onSelectMonth={viewModel.handleSelectMonth}
-          isCurrentMonth={viewModel.isCurrentMonth}
-          onPressMonth={viewModel.handleGoToCurrentMonth}
+          onPressMonth={viewModel.isCurrentMonth ? undefined : viewModel.handleGoToCurrentMonth}
         />
 
-        {!wallet.isLoading && !wallet.isConfigured ? (
-          <SyncStatusBanner
-            message="Informe o saldo atual da sua carteira para começar."
-            actionLabel="Informar saldo"
-            onAction={viewModel.handleOpenWalletSheet}
-          />
-        ) : null}
+        <MonthSummaryCard income={data.summary.income} expense={data.summary.expense} balance={data.summary.balance} />
 
         {loadStatus === 'loading' ? <Text style={styles.status}>Carregando o mês...</Text> : null}
-        {loadStatus === 'error' ? (
-          <SyncStatusBanner state="error" message="Não foi possível carregar os dados do mês." />
+        {loadStatus === 'error' ? <Text style={styles.status}>Não foi possível carregar os dados do mês.</Text> : null}
+
+        {isEmpty ? (
+          <EmptyMonth onImportStatement={viewModel.handleOpenStatementImport} onAddEntry={viewModel.handleAddPlan} />
+        ) : loadStatus === 'ready' ? (
+          <View style={styles.categories}>
+            <View style={styles.divider} />
+            <DashboardCategoriesSection
+              categories={data.categories}
+              onOpenCategory={viewModel.handleOpenCategory}
+              uncategorized={viewModel.uncategorized}
+              onOpenUncategorized={viewModel.handleOpenUncategorized}
+            />
+          </View>
         ) : null}
-
-        <View style={styles.kpiRow}>
-          <KpiComparisonCard label="Pendente" value={data.commitment.value} />
-          <KpiComparisonCard label="Saldo previsto" value={data.expectedBalance} />
-        </View>
-
-        {data.openInvoices ? (
-          <KpiComparisonCard
-            label="Faturas em aberto"
-            value={data.openInvoices.value}
-            caption="Já contam em Pendente. Pague em Pendências."
-          />
-        ) : null}
-
-        {loadStatus === 'ready' && data.categories.length === 0 && !viewModel.uncategorized ? (
-          <EmptyStateCard
-            title="Nada neste mês ainda"
-            description="Adicione um lançamento ou importe a fatura do cartão."
-            actionLabel="Importar fatura"
-            onAction={viewModel.handleOpenStatementImport}
-          />
-        ) : (
-          <DashboardCategoriesSection
-            categories={data.categories}
-            onOpenCategory={viewModel.handleOpenCategory}
-            uncategorized={viewModel.uncategorized}
-            onOpenUncategorized={viewModel.handleOpenUncategorized}
-          />
-        )}
-
-        {closeMonthBanner ? (
-          <SyncStatusBanner state={closeMonthBanner.state} message={closeMonthBanner.message} />
-        ) : viewModel.canCloseMonth && loadStatus === 'ready' && !isClosingMonth ? (
-          <SyncStatusBanner
-            message={isMonthClosed ? 'Mês fechado.' : 'Terminou o mês? Feche para consolidar no Anual.'}
-            actionLabel={isMonthClosed ? 'Recalcular' : 'Fechar mês'}
-            onAction={viewModel.handleCloseMonth}
-          />
-        ) : null}
-      </Animated.ScrollView>
-
-      <DashboardHero
-        collapse={collapse}
-        greeting={greeting}
-        wallet={{ value: wallet.value, isNegative: wallet.isNegative }}
-        onPressWallet={viewModel.handleOpenWalletSheet}
-        onPressSearch={viewModel.handleOpenSearch}
-      />
+      </ScrollView>
 
       <DashboardSheets viewModel={viewModel} />
     </SafeAreaView>
@@ -104,22 +62,14 @@ export function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: GgastosColors.bgBase,
-  },
+  screen: { flex: 1, backgroundColor: GgastosColors.bgBase },
   content: {
-    paddingHorizontal: GgastosSpacing.space5,
+    paddingTop: GgastosSpacing.space6,
+    paddingHorizontal: GgastosSpacing.space4,
     paddingBottom: FLOATING_NAV_CONTENT_CLEARANCE,
     gap: GgastosSpacing.space4,
   },
-  kpiRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  status: {
-    ...GgastosType.bodyMd,
-    color: GgastosColors.inkFaint,
-    textAlign: 'center',
-  },
+  categories: { gap: GgastosSpacing.space4 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: GgastosColors.lineSoft },
+  status: { ...GgastosType.bodyMd, color: GgastosColors.inkFaint, textAlign: 'center' },
 });

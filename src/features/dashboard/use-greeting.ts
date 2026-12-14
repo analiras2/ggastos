@@ -1,12 +1,12 @@
 import { useAuth } from '@/features/auth';
-import { accountName, firstName } from '@/shared/lib/account-name';
-import { pickFinanceQuote } from '@/features/dashboard/finance-quotes';
+import { accountName, nameInitials } from '@/shared/lib/account-name';
+import { greetingForHour } from '@/features/dashboard/greeting';
 
-// Chosen once when the app loads, so the message stays the same while it is open and changes on the next opening.
-const SESSION_QUOTE = pickFinanceQuote();
+export type Greeting = { salutation: string; name: string; initials: string };
 
-export function useGreeting() {
+export function useGreeting(): Greeting {
   const { session } = useAuth();
+  const name = accountName(session?.user);
 
-  return { title: `Olá, ${firstName(accountName(session?.user))}`, quote: SESSION_QUOTE };
+  return { salutation: `${greetingForHour(new Date().getHours())},`, name, initials: nameInitials(name) };
 }

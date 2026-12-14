@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountName, firstName } from '@/shared/lib/account-name';
+import { accountName, firstName, nameInitials } from '@/shared/lib/account-name';
 
 describe('accountName', () => {
   it('prefers the name saved with the account', () => {
@@ -21,5 +21,17 @@ describe('firstName', () => {
   it('keeps only the first word', () => {
     expect(firstName('Ana Lira Scalabrini')).toBe('Ana');
     expect(firstName('  ana ')).toBe('ana');
+  });
+});
+
+describe('nameInitials', () => {
+  it('uses the first and the last name', () => {
+    expect(nameInitials('Maria Eduarda')).toBe('ME');
+    expect(nameInitials('maria eduarda souza')).toBe('MS');
+  });
+
+  it('works with a single name or extra spaces', () => {
+    expect(nameInitials('  ana  ')).toBe('A');
+    expect(nameInitials('')).toBe('');
   });
 });

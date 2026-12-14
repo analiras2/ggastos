@@ -17,7 +17,7 @@ export const CATEGORY_COLORS = [
 ] as const;
 
 const HASH_MULTIPLIER = 31;
-const INK_ON_LIGHT = '#1F1A17';
+const INK_ON_LIGHT = '#000000';
 const INK_ON_DARK = '#FFFFFF';
 const LIGHT_BACKGROUND_BRIGHTNESS = 0.6;
 const BYTE_MAX = 255;

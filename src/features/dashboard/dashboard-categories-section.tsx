@@ -1,15 +1,24 @@
+import { StyleSheet, View } from 'react-native';
+
 import { formatCurrencyCents } from '@/shared/lib/format-currency';
-import { UNCATEGORIZED_LABEL } from '@/shared/contracts/finance';
-import { TabbedSheet } from '@/shared/ui/cards/tabbed-sheet';
-import { CategoryBudgetRow } from '@/shared/ui/rows/category-budget-row';
-import { GgastosColors } from '@/shared/theme/ggastos-theme';
+import { UNCATEGORIZED_LABEL, type ImpactType } from '@/shared/contracts/finance';
+import { CategoryCard } from '@/shared/ui/rows/category-card';
+import type { FlowDirection } from '@/shared/ui/core/flow-arrow';
+import { GgastosColors, GgastosSpacing } from '@/shared/theme/ggastos-theme';
 import type { CategoryBudget } from '@/features/dashboard/dashboard-data';
 import { uncategorizedCountLabel, type UncategorizedSummary } from '@/features/dashboard/uncategorized';
+
+const FLOW_BY_IMPACT: Record<ImpactType, FlowDirection | null> = {
+  INCOME: 'in',
+  EXPENSE: 'out',
+  INVESTMENT: 'out',
+  TRANSFER: null,
+};
 
 type DashboardCategoriesSectionProps = {
   categories: CategoryBudget[];
   onOpenCategory: (category: CategoryBudget) => void;
-  // Purchases with no category yet; they get their own row at the top so none is lost.
+  // Purchases with no category yet; they get their own card at the top so none is lost.
   uncategorized: UncategorizedSummary | null;
   onOpenUncategorized: () => void;
 };
@@ -26,30 +35,38 @@ export function DashboardCategoriesSection({
   onOpenUncategorized,
 }: DashboardCategoriesSectionProps) {
   return (
-    <TabbedSheet title="Categorias">
+    <View style={styles.list}>
       {uncategorized ? (
-        <CategoryBudgetRow
+        <CategoryCard
           name={UNCATEGORIZED_LABEL}
           icon="circle"
           color={GgastosColors.inkFaint}
           actual={formatCurrencyCents(uncategorized.totalCents)}
-          status={{ label: 'Definir categoria', value: uncategorizedCountLabel(uncategorized.count), tone: 'neutral' }}
+          planned={null}
+          flow="out"
+          countLabel={uncategorizedCountLabel(uncategorized.count)}
           onPress={onOpenUncategorized}
         />
       ) : null}
       {categories.map((category) => (
-        <CategoryBudgetRow
+        <CategoryCard
           key={`${category.categoryId}:${category.impactType}`}
           name={category.name}
           icon={category.icon}
           color={category.color}
-          planned={isDone(category) ? null : category.planned}
           actual={category.actual}
-          status={category.status}
+          planned={isDone(category) ? null : category.planned}
+          flow={FLOW_BY_IMPACT[category.impactType]}
+          countLabel={category.entryCountLabel}
           progress={category.progress}
+          isOverPlan={category.status?.tone === 'over'}
           onPress={() => onOpenCategory(category)}
         />
       ))}
-    </TabbedSheet>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  list: { gap: GgastosSpacing.space2 },
+});

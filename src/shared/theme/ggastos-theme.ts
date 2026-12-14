@@ -6,30 +6,30 @@
 import type { ImpactType } from '@/shared/contracts/finance';
 
 export const GgastosColors = {
-  bgBase: '#F7F2EA',
-  bgSurface: '#FFFDFC',
+  bgBase: '#FFFFFF',
+  bgSurface: '#F2F2F7',
   bgSurfaceRaised: '#FFFFFF',
-  inkStrong: '#1F1A17',
-  inkSoft: '#5E554D',
-  inkFaint: '#9A8F84',
+  inkStrong: '#000000',
+  inkSoft: '#707070',
+  inkFaint: '#8E8E93',
   onPrimary: '#FFFFFF',
-  backdrop: 'rgba(31, 26, 23, 0.4)',
-  lineSoft: '#DDD3C7',
-  lineSofter: '#EAE2D6',
+  backdrop: 'rgba(0, 0, 0, 0.4)',
+  lineSoft: '#E5E5EA',
+  lineSofter: '#E9E9E9',
 
-  brandPrimary: '#1F6B57',
-  brandPrimaryDark: '#16503F',
-  brandPrimarySoft: '#DCEEE7',
-  brandPrimarySofter: '#EDF6F2',
+  brandPrimary: '#000000',
+  brandPrimaryDark: '#000000',
+  brandPrimarySoft: '#E9E9E9',
+  brandPrimarySofter: '#F2F2F7',
 
-  expense: '#C65A46',
-  expenseSoft: '#F6E0DA',
-  income: '#2F8A57',
-  incomeSoft: '#E1F0E5',
-  investment: '#356FA8',
-  investmentSoft: '#DEEAF4',
-  transfer: '#7A7A74',
-  transferSoft: '#EAE8E3',
+  expense: '#E25C5C',
+  expenseSoft: '#FBE7E7',
+  income: '#34C759',
+  incomeSoft: '#E3F7E8',
+  investment: '#5856D6',
+  investmentSoft: '#E7E7FA',
+  transfer: '#8E8E93',
+  transferSoft: '#F2F2F7',
   warning: '#C28A2C',
   warningSoft: '#F5E7CE',
 
@@ -102,6 +102,7 @@ export const GgastosSpacing = {
 } as const;
 
 export const GgastosRadius = {
+  xs: 8,
   sm: 10,
   md: 16,
   lg: 22,
@@ -110,7 +111,7 @@ export const GgastosRadius = {
 
 export const GgastosShadow = {
   card: {
-    shadowColor: '#1F1A17',
+    shadowColor: '#000000',
     shadowOpacity: 0.14,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },

@@ -27,6 +27,8 @@ export const monthDashboardSchema = z.object({
       plannedCents: centsSchema,
       actualCents: centsSchema,
       deltaCents: centsSchema,
+      // Planned entries plus imported items not matched to one, so a reconciled pair counts once.
+      entryCount: z.number().int().nonnegative().default(0),
     })
   ),
 });

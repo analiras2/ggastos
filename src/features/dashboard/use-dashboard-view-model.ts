@@ -60,6 +60,7 @@ export function useDashboardViewModel(): DashboardViewModel {
         actual: '',
         status: null,
         progress: 0,
+        entryCountLabel: null,
       }),
     [handleOpenCategory]
   );
