@@ -12,6 +12,7 @@ export const GgastosColors = {
   inkStrong: '#000000',
   inkSoft: '#707070',
   inkFaint: '#8E8E93',
+  inkFainter: '#AEAEB2',
   onPrimary: '#FFFFFF',
   backdrop: 'rgba(0, 0, 0, 0.4)',
   lineSoft: '#E5E5EA',
