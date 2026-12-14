@@ -4,6 +4,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 // matched by prefix, so every month (and every category) is covered.
 const MONTH_DATA_QUERY_KEYS: QueryKey[] = [
   ['month-dashboard'],
+  ['month-transactions'],
   ['category-details'],
   ['planned-entries'],
   ['month-search'],

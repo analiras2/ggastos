@@ -25,7 +25,7 @@ const CATEGORY_ICONS: Record<string, string> = {
   internal_transfer: 'arrow-left-right',
 };
 
-function iconForCategory(categoryCode: string): string {
+export function iconForCategory(categoryCode: string): string {
   return CATEGORY_ICONS[categoryCode] ?? 'circle-dollar-sign';
 }
 
