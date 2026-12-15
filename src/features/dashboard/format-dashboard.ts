@@ -5,6 +5,8 @@ import { categoryDisplayName, splitCategoryIds } from '@/features/dashboard/cate
 import type { MonthDashboard } from '@/features/dashboard/contract';
 import { formatCurrencyCents } from '@/shared/lib/format-currency';
 import { PERCENT_FACTOR } from '@/shared/lib/percent';
+import { countLabel } from '@/shared/lib/counts';
+import { formatMonthSummary } from '@/features/dashboard/month-summary';
 import { monthLabel } from '@/shared/lib/month';
 
 const CATEGORY_ICONS: Record<string, string> = {
@@ -23,7 +25,7 @@ const CATEGORY_ICONS: Record<string, string> = {
   internal_transfer: 'arrow-left-right',
 };
 
-function iconForCategory(categoryCode: string): string {
+export function iconForCategory(categoryCode: string): string {
   return CATEGORY_ICONS[categoryCode] ?? 'circle-dollar-sign';
 }
 
@@ -49,6 +51,7 @@ function toCategoryBudget(
     actual: formatCurrencyCents(Math.max(category.actualCents, 0)),
     status: categoryStatus(category.impactType, category.plannedCents, category.actualCents),
     progress,
+    entryCountLabel: category.entryCount > 0 ? countLabel(category.entryCount, 'lançamento', 'lançamentos') : null,
   };
 }
 
@@ -61,10 +64,7 @@ export function formatDashboardData(
 
   return {
     month: monthLabel(monthDashboard.month),
-    expectedBalance: formatCurrencyCents(summary.expectedBalanceCents),
-    commitment: { value: formatCurrencyCents(summary.committedRemainingCents) },
-    openInvoices:
-      summary.openExpenseCents > 0 ? { value: formatCurrencyCents(summary.openExpenseCents) } : null,
+    summary: formatMonthSummary(summary),
     categories: monthDashboard.categories.map((category) =>
       toCategoryBudget(category, splitIds.has(category.categoryId), appearance)
     ),
@@ -75,9 +75,7 @@ export function formatDashboardData(
 export function emptyDashboardData(monthKey: string): DashboardData {
   return {
     month: monthLabel(monthKey),
-    expectedBalance: formatCurrencyCents(0),
-    commitment: { value: formatCurrencyCents(0) },
-    openInvoices: null,
+    summary: formatMonthSummary(null),
     categories: [],
     pendingReviewCount: 0,
   };

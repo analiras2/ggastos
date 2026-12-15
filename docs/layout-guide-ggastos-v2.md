@@ -2,12 +2,15 @@
 
 ## Metadados
 - Projeto: GGastos v2
-- Data: 2026-07-11
-- Status: Proposta de direção visual para design do MVP
+- Data: 2026-07-11 (atualizado em 2026-12-15 com o redesenho da tela do mês)
+- Status: direção visual vigente; a tela do mês, o seletor de mês e a barra inferior seguem o Figma
 - Uso principal: base para Claude Design / exploração visual / implementação mobile
 - Idioma: PT-BR
 
 ## Fontes de verdade
+- Figma `GGastos` (`tqFkh6SE5Rt5bjRkWcTP4p`): tela do mês (`42:1947`), aba Transações (`42:2282`),
+  avisos de fatura (`52:9120`, `53:9227`), calendário (`3:1763`) e barra inferior (`38:1409`)
+- `src/shared/theme/ggastos-theme.ts`: tokens implementados (cor, tipo, espaço, raio)
 - `docs/prd-ggastos-v2.md`
 - `.specs/features/foundation-supabase-mobile/spec.md`
 - `.specs/features/monthly-core/spec.md`
@@ -63,24 +66,27 @@ Use apenas como direção de linguagem, não para copiar layout:
 
 ## Design Direction Summary
 
-### Paleta sugerida
-- `bg-base`: `#F7F2EA` - fundo principal quente e claro
-- `bg-surface`: `#FFFDFC` - cards e superfícies elevadas
-- `ink-strong`: `#1F1A17` - texto principal
-- `ink-soft`: `#5E554D` - texto secundário
-- `line-soft`: `#DDD3C7` - divisores e bordas leves
-- `brand-primary`: `#1F6B57` - saldo saudável, ações principais
-- `brand-primary-soft`: `#DCEEE7` - fundos de destaque positivo
-- `expense`: `#C65A46` - despesas e alertas de comprometimento
-- `expense-soft`: `#F6E0DA` - fundos suaves de despesa
-- `income`: `#2F8A57` - receitas
-- `investment`: `#356FA8` - investimentos
-- `transfer`: `#7A7A74` - transferências neutras
-- `warning`: `#C28A2C` - pendências e revisão manual
+### Paleta
+Base branca e preta, com cor só onde ela explica algo (tipo de lançamento, categoria, status).
+Os nomes abaixo são os de `GgastosColors`.
+- `bgBase` / `bgSurfaceRaised`: `#FFFFFF` - fundo das telas, cards, sheets e barra inferior
+- `bgSurface`: `#F2F2F7` - cards de resumo, trilho do controle segmentado, botões redondos
+- `inkStrong`: `#000000` - texto principal e ícone ativo
+- `inkSoft`: `#707070` - texto secundário
+- `inkFaint`: `#8E8E93` - legendas, ícones inativos, títulos de dia
+- `inkFainter`: `#AEAEB2` - dias da semana do calendário
+- `lineSoft` / `lineSofter`: `#E5E5EA` / `#E9E9E9` - divisores, círculo de "hoje", linha da barra
+- `brandPrimary`: `#000000` - botões principais (pílula preta), avisos pretos, botão "+"
+- `income`: `#34C759` - entradas e valores recebidos
+- `expense`: `#E25C5C` - saídas e valores pagos
+- `investment`: `#5856D6` - investimentos
+- `transfer`: `#8E8E93` - transferências neutras
+- `warning`: `#C28A2C` - pendências e revisão manual (ex.: selo na aba Plano)
 
 ### Tipografia
 - Títulos e métricas: `Space Grotesk`
 - Corpo, labels e navegação: `Manrope`
+- O Figma usa SF Pro/Inter; no app mantemos as duas fontes acima, com os tamanhos do Figma.
 
 ### Uso tipográfico
 - métricas principais: grandes, densas, com forte contraste;
@@ -99,31 +105,33 @@ Use apenas como direção de linguagem, não para copiar layout:
 - lista de categorias com densidade média, não compacta demais.
 
 ## Princípios de interface
-1. Nunca misturar `planejado` e `realizado` sem rotular claramente.
-2. Saldo previsto e saldo atual devem aparecer lado a lado, nunca fundidos.
-3. Comprometimento restante precisa ter destaque visual forte.
+1. Nunca misturar `planejado` e `realizado` sem rotular claramente (cada transação diz
+   `Valor pago`/`Valor recebido` ou `Valor pendente`).
+2. O resumo do mês mostra `Entrada`, `Saída` e `Saldo mensal` lado a lado.
+3. Um aviso por vez: o mais importante aparece como card preto no topo.
 4. Transferências internas devem parecer neutras, não custo.
 5. A explicabilidade deve estar próxima do número, sem exigir navegação complexa.
 6. O mês atual deve ser entendível em menos de 5 segundos.
 
 ## Arquitetura de navegação
 
-### Navegação recomendada do MVP
-Bottom tabs com 4 entradas:
-- `Mês`
-- `Planejamento`
-- `Revisar`
-- `Ajustes`
+### Barra inferior (implementada)
+Barra branca presa à borda de baixo, cantos superiores arredondados (20) e linha fina no topo.
+Ordem: `Mês`, `Plano`, botão `+`, `Estatísticas`, `Perfil`.
+- Aba ativa: ícone preto com o nome embaixo; a aba `Mês` mostra a abreviação do mês aberto
+  no painel (`Dez`, `Jan`).
+- Abas inativas: só o ícone, em cinza.
+- `+`: círculo preto um pouco acima da barra; abre o menu `Novo lançamento` / `Importar fatura`
+  e vira `x` enquanto o menu está aberto.
+- `Plano` mostra um selo com o número de pendências de revisão.
+- O mês escolhido no painel é guardado ao trocar de aba.
+- O Figma desenha 4 abas sem o `+`; mantivemos as abas atuais e o `+` por decisão de produto.
 
 ### Prioridade visual
 - `Mês` é a tela principal e default do app.
-- `Planejamento` concentra criação e manutenção de compromissos.
-- `Revisar` recebe conciliações, syncs com baixa confiança e pendências.
-- `Ajustes` contém conexão, perfil, categorias futuras e preferências.
-
-### Observação de milestone
-- Na Milestone 1, `Revisar` e parte de `Ajustes` podem existir como placeholders.
-- Na Milestone 2, `Mês`, `Planejamento` e detalhe de categoria precisam ter layout real.
+- `Plano` concentra planejamento, recorrentes e a revisão de pendências.
+- `Estatísticas` traz os relatórios do mês.
+- `Perfil` contém conta, carteira, categorias e preferências.
 
 ## Inventário de telas
 
@@ -147,14 +155,14 @@ Estilo:
 Objetivo:
 - ser a tela central do produto.
 
-Estrutura recomendada de cima para baixo:
-1. header com mês atual e troca de mês;
-2. card hero com saldo previsto;
-3. bloco comparativo `previsto x atual`;
-4. card de `comprometido restante`;
-5. quick actions;
-6. lista de categorias com previsto, realizado e delta;
-7. bloco opcional de pendências ou sync status.
+Estrutura de cima para baixo (detalhes em "Anatomia detalhada do dashboard mensal"):
+1. saudação com avatar de iniciais e busca;
+2. aviso preto (no máximo um);
+3. título do mês com setas e seletor em calendário;
+4. resumo `Entrada` / `Saída` / `Saldo mensal`;
+5. abas `Transações` | `Categorias`;
+6. lista de transações por dia, ou cards de categoria;
+7. estado vazio com ilustração quando o mês não tem lançamentos.
 
 ### 3. Planejamento do mês
 Objetivo:
@@ -232,80 +240,76 @@ Estrutura:
 ## Anatomia detalhada do dashboard mensal
 
 ### Header
-- nome do mês em destaque;
-- seletor de mês discreto;
-- atalho de sync no topo direito;
-- evitar header pesada com muitos ícones.
+- avatar redondo com as iniciais do usuário (`InitialsAvatar`), saudação (`Bom dia`,
+  `Boa tarde`, `Boa noite`) e o primeiro nome;
+- ícone de busca no canto direito, que abre a busca de lançamentos.
 
-### Card hero
-Conteúdo:
-- label `Saldo previsto do mês`
-- valor principal
-- microtexto com variação versus realizado
-- status visual de saúde do mês
+### Aviso preto
+- card preto com texto branco e um botão pílula branco (`NoticeCard`);
+- só um aviso por vez, escolhido por prioridade: andamento do fechamento, informar o saldo da
+  carteira, mês fechado, fechar o mês e importar a fatura.
 
-Comportamento:
-- se o mês estiver apertado, o card muda acento para `expense`;
-- se estiver saudável, usa `brand-primary`.
+### Título do mês
+- ano pequeno com seta para baixo, acima do nome do mês em `displayLg`;
+- setas redondas à esquerda e à direita passam para o mês anterior/seguinte;
+- tocar no nome do mês volta para o mês atual.
 
-### Bloco comparativo
-Dois cards lado a lado:
-- `Previsto`
-- `Atual`
+### Seletor de mês e ano (calendário)
+- abre ao tocar no ano; card branco centralizado sobre fundo escurecido;
+- cabeçalho `Dezembro 2026 ›` e setas `‹ ›` que passam de mês em mês;
+- dias da semana (`DOM` a `SAB`) em cinza claro e a grade de dias; hoje fica num círculo cinza;
+- tocar em qualquer dia escolhe aquele mês (o app é organizado por mês, o dia não é usado);
+- tocar no título troca para a grade de 12 meses, onde as setas mudam o ano e tocar num mês
+  já o seleciona;
+- o mesmo seletor é usado nas outras telas que escolhem mês (ex.: relatórios).
 
-Cada um deve deixar claro:
-- o que está incluído;
-- se é valor acumulado ou projetado.
+### Resumo do mês
+Um card cinza (`MonthSummaryCard`) com três colunas:
+- `Entrada` (seta verde), `Saída` (seta vermelha) e `Saldo mensal`;
+- os valores contam só o que já foi realizado no mês; investimentos entram em `Saída`.
 
-### Card de comprometimento
-Este é o diferencial do produto.
+### Abas Transações | Categorias
+Controle segmentado logo abaixo de um divisor; a aba ativa é branca sobre o trilho cinza.
 
-Conteúdo:
-- label `Comprometido restante`
-- valor principal
-- subtítulo explicando: "quanto do mês ainda está reservado por compromissos futuros"
+`Transações`:
+- agrupadas por dia, do mais recente para o mais antigo (`Hoje`, `Ontem`, `Amanhã`,
+  `20 de dezembro`); lançamentos sem data ficam no fim, em `Sem data`;
+- cada linha (`TransactionListRow`): ícone da categoria num círculo colorido, título,
+  categoria embaixo; à direita o status (`Valor pago`, `Valor recebido`, `Valor investido`,
+  `Valor transferido` ou `Valor pendente`) sobre o valor, verde para entradas e vermelho
+  para saídas;
+- tocar numa linha abre o detalhe da categoria (ou `Sem categoria`).
 
-Visual:
-- não usar vermelho de erro por padrão;
-- usar tom quente de atenção quando o comprometimento estiver alto.
+`Categorias`:
+- cards (`CategoryCard`) com ícone, nome, número de lançamentos, valor realizado sobre o
+  planejado e barra de progresso;
+- tocar abre o detalhe da categoria.
 
-### Quick actions
-- `Adicionar planejamento`
-- `Sincronizar`
+### Avisos de fatura
+Sheet que sobe de baixo (`PromptSheet`) com ilustração, título, texto, destaque e o botão
+pílula preto `+ Importar fatura`:
+- `Sua fatura tem novidades?`: mês atual, quando a última importação tem mais de 7 dias
+  ou nunca houve importação;
+- `Feche o mês organizado!`: mês passado ainda não fechado;
+- aparece no máximo uma vez por dia para cada tipo; fechar no `x` ou importar conta como visto.
 
-Formato:
-- botões pequenos ou chips largos;
-- fáceis de tocar;
-- sem excesso de ícones.
-
-### Lista de categorias
-Cada linha deve conter:
-- nome da categoria;
-- valor planejado;
-- valor realizado;
-- delta;
-- indicador visual de tendência.
-
-Padrão:
-- linha inteira clicável;
-- delta positivo/negativo fácil de interpretar;
-- mini barra ou trilha opcional para progresso.
+### Estado vazio
+Ilustração, `Mês sem lançamentos`, texto curto e duas ações: `Importar fatura` e o botão
+preto `+ Novo lançamento`.
 
 ## Sistema de componentes
 
-### Componentes obrigatórios
-- `MonthHeader`
-- `MetricHeroCard`
-- `KpiComparisonCard`
-- `CommitmentCard`
-- `QuickActionRow`
-- `CategoryBudgetRow`
-- `PlannedEntryRow`
-- `TransactionRow`
-- `StatusChip`
-- `EmptyStateCard`
-- `SyncStatusBanner`
-- `FloatingPrimaryAction`
+### Componentes da tela do mês
+Em `src/shared/ui/`:
+- `InitialsAvatar`, `NoticeCard`, `MonthTitleHeader`, `MonthYearPicker`
+  (com `CalendarDaysGrid` e `CalendarMonthsGrid`)
+- `MonthSummaryCard`, `FlowArrow`, `SegmentedControl`
+- `TransactionListRow`, `CategoryCard`
+- `PromptSheet`
+- `BottomTabBar` e `AddMenu`
+
+Outros componentes compartilhados:
+- `PlannedEntryRow`, `TransactionRow`, `EmptyStateCard`
 
 ### Status chips
 - `PLANEJADO`: fundo suave neutro
@@ -324,12 +328,12 @@ Padrão:
 
 ### Estado vazio do mês
 Deve comunicar:
-- o mês ainda não tem planejamento;
-- o usuário pode começar manualmente;
-- sync não é obrigatório para começar.
+- o mês ainda não tem lançamentos;
+- o usuário pode começar manualmente ou importando a fatura.
 
-CTA:
-- `Criar primeiro planejamento`
+CTAs:
+- `+ Novo lançamento`
+- `Importar fatura`
 
 ### Estado com pouco dado
 - mostrar estrutura completa, mesmo com poucos itens;
@@ -355,12 +359,11 @@ CTA:
 - sempre orientado à próxima ação.
 
 Exemplos de labels boas:
-- `Saldo previsto`
-- `Saldo atual`
-- `Comprometido restante`
-- `Ainda falta planejar`
+- `Entrada`, `Saída`, `Saldo mensal`
+- `Valor pago`, `Valor recebido`, `Valor pendente`
+- `Mês sem lançamentos`
 - `Revisar pendências`
-- `Sincronizar agora`
+- `Importar fatura`
 
 Evitar:
 - `Budget health score`
@@ -409,8 +412,8 @@ O layout está correto quando:
 ## Resumo operacional para IA de design
 - Plataforma: app mobile
 - Prioridade: dashboard mensal e planejamento
-- Navegação: bottom tabs
-- Estilo: editorial prático, claro, humano
-- Cor dominante: verde profundo em base quente clara
+- Navegação: barra inferior branca com `+` central
+- Estilo: claro, direto, base branca e preta
+- Cor dominante: branco e preto; verde e vermelho só para entradas e saídas
 - Tipografia: `Space Grotesk` + `Manrope`
 - Evitar: fintech neon, visual corporativo frio, purple-first UI

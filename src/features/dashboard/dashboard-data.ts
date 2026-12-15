@@ -1,5 +1,6 @@
 import type { ImpactType } from '@/shared/contracts/finance';
 import type { CategoryStatus } from '@/features/dashboard/category-status';
+import type { MonthSummary } from '@/features/dashboard/month-summary';
 import { EntryKind } from '@/shared/theme/ggastos-theme';
 
 export type CategoryBudget = {
@@ -16,16 +17,13 @@ export type CategoryBudget = {
   // What is left (or how much went past the plan); null when nothing was planned.
   status: CategoryStatus | null;
   progress: number;
+  // "4 lançamentos"; null when the category has no entries to count.
+  entryCountLabel: string | null;
 };
 
 export type DashboardData = {
   month: string;
-  expectedBalance: string;
-  commitment: {
-    value: string;
-  };
-  // Unpaid imported statements of the month; null when there are none.
-  openInvoices: { value: string } | null;
+  summary: MonthSummary;
   categories: CategoryBudget[];
   pendingReviewCount: number;
 };

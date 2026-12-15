@@ -23,3 +23,12 @@ export function accountName(user: AccountUser | null | undefined): string {
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? fullName;
 }
+
+const MAX_INITIALS = 2;
+
+// "Maria Eduarda Souza" -> "MS": first and last name, shown in place of a profile photo.
+export function nameInitials(fullName: string): string {
+  const words = fullName.trim().split(/\s+/).filter((word) => word.length > 0);
+  const picked = words.length > MAX_INITIALS ? [words[0], words[words.length - 1]] : words;
+  return picked.map((word) => word.charAt(0).toUpperCase()).join('');
+}

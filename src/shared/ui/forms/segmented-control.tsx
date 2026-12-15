@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     borderRadius: GgastosRadius.pill,
   },
   segmentActive: {
-    backgroundColor: GgastosColors.bgSurface,
+    backgroundColor: GgastosColors.bgSurfaceRaised,
   },
   label: {
     ...GgastosType.bodySm,

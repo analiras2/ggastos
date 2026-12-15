@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import {
-  GgastosColors,
-  GgastosRadius,
-  GgastosSpacing,
-  GgastosType,
-} from '@/shared/theme/ggastos-theme';
-import { GlassSurface } from '@/shared/ui/core/glass-surface';
-import { Icon } from '@/shared/ui/core/icon';
+import { shiftYearMonth } from '@/shared/lib/calendar';
 import { buildMonthKey, MONTH_LABELS, parseMonthKey } from '@/shared/lib/month';
+import { GgastosColors, GgastosFonts, GgastosRadius, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
+import { Icon } from '@/shared/ui/core/icon';
+import { CalendarDaysGrid } from '@/shared/ui/navigation/calendar-days-grid';
+import { CalendarMonthsGrid } from '@/shared/ui/navigation/calendar-months-grid';
 
-const MONTH_ABBREVIATION_LENGTH = 3;
 const MAX_CARD_WIDTH = 360;
+const TITLE_CHEVRON_SIZE = 14;
+const NAV_ICON_SIZE = 20;
+const HIT_SLOP = 8;
+const MONTHS_IN_YEAR = 12;
 
 type MonthYearPickerProps = {
   visible: boolean;
@@ -21,63 +21,81 @@ type MonthYearPickerProps = {
   onClose: () => void;
 };
 
+type PickerView = 'days' | 'months';
+
+// Calendar card: arrows browse months, tapping a day picks its month, and the title
+// switches to a month grid where the arrows browse years.
 export function MonthYearPicker({ visible, monthKey, onSelect, onClose }: MonthYearPickerProps) {
   const selected = parseMonthKey(monthKey);
-  const [displayedYear, setDisplayedYear] = useState(selected.year);
+  const [displayed, setDisplayed] = useState(selected);
+  const [view, setView] = useState<PickerView>('days');
+  const today = new Date();
+  const isCurrentMonth = displayed.year === today.getFullYear() && displayed.monthIndex === today.getMonth();
+  const isMonthsView = view === 'months';
 
-  const handleShow = () => setDisplayedYear(selected.year);
-
-  const handleSelectMonth = (monthIndex: number) => {
-    onSelect(buildMonthKey(displayedYear, monthIndex));
+  const handleShow = () => {
+    setDisplayed(selected);
+    setView('days');
+  };
+  const shift = (direction: number) => {
+    const step = isMonthsView ? direction * MONTHS_IN_YEAR : direction;
+    setDisplayed((current) => shiftYearMonth(current.year, current.monthIndex, step));
+  };
+  const pick = (monthIndex: number) => {
+    onSelect(buildMonthKey(displayed.year, monthIndex));
     onClose();
   };
 
   return (
     <Modal visible={visible} transparent animationType="fade" onShow={handleShow} onRequestClose={onClose}>
       <Pressable accessibilityLabel="Fechar seletor" style={styles.backdrop} onPress={onClose}>
-        <Pressable>
-          <GlassSurface variant="menu" style={styles.card}>
-          <View style={styles.yearRow}>
+        <Pressable style={styles.card}>
+          <View style={styles.header}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Ano anterior"
-              hitSlop={8}
-              onPress={() => setDisplayedYear((year) => year - 1)}
-              style={styles.yearArrow}
+              accessibilityLabel={isMonthsView ? 'Ver dias do mês' : 'Escolher mês e ano'}
+              hitSlop={HIT_SLOP}
+              onPress={() => setView(isMonthsView ? 'days' : 'months')}
+              style={styles.title}
             >
-              <Icon name="chevron-left" size={18} />
+              <Text style={styles.titleText}>
+                {isMonthsView ? displayed.year : `${MONTH_LABELS[displayed.monthIndex]} ${displayed.year}`}
+              </Text>
+              <Icon name={isMonthsView ? 'chevron-down' : 'chevron-right'} size={TITLE_CHEVRON_SIZE} />
             </Pressable>
-            <Text style={styles.yearText}>{displayedYear}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Próximo ano"
-              hitSlop={8}
-              onPress={() => setDisplayedYear((year) => year + 1)}
-              style={styles.yearArrow}
-            >
-              <Icon name="chevron-right" size={18} />
-            </Pressable>
+            <View style={styles.nav}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isMonthsView ? 'Ano anterior' : 'Mês anterior'}
+                hitSlop={HIT_SLOP}
+                onPress={() => shift(-1)}
+              >
+                <Icon name="chevron-left" size={NAV_ICON_SIZE} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isMonthsView ? 'Próximo ano' : 'Próximo mês'}
+                hitSlop={HIT_SLOP}
+                onPress={() => shift(1)}
+              >
+                <Icon name="chevron-right" size={NAV_ICON_SIZE} />
+              </Pressable>
+            </View>
           </View>
-          <View style={styles.grid}>
-            {MONTH_LABELS.map((label, monthIndex) => {
-              const isSelected = displayedYear === selected.year && monthIndex === selected.monthIndex;
-              return (
-                <Pressable
-                  key={label}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${label} ${displayedYear}`}
-                  accessibilityState={{ selected: isSelected }}
-                  onPress={() => handleSelectMonth(monthIndex)}
-                  style={[styles.monthCell, isSelected && styles.monthCellSelected]}
-                >
-                  <Text style={[styles.monthText, isSelected && styles.monthTextSelected]}>
-                    {label.slice(0, MONTH_ABBREVIATION_LENGTH)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          </GlassSurface>
+          {isMonthsView ? (
+            <CalendarMonthsGrid
+              year={displayed.year}
+              selectedMonthIndex={displayed.year === selected.year ? selected.monthIndex : null}
+              onSelectMonth={pick}
+            />
+          ) : (
+            <CalendarDaysGrid
+              year={displayed.year}
+              monthIndex={displayed.monthIndex}
+              highlightedDay={isCurrentMonth ? today.getDate() : null}
+              onPressDay={() => pick(displayed.monthIndex)}
+            />
+          )}
         </Pressable>
       </Pressable>
     </Modal>
@@ -95,49 +113,13 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: MAX_CARD_WIDTH,
-    gap: GgastosSpacing.space4,
-    padding: GgastosSpacing.space5,
-    borderRadius: GgastosRadius.lg,
-  },
-  yearRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  yearArrow: {
-    width: 36,
-    height: 36,
-    borderRadius: GgastosRadius.pill,
-    borderWidth: 1,
-    borderColor: GgastosColors.lineSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  yearText: {
-    ...GgastosType.displayLg,
-    color: GgastosColors.inkStrong,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: GgastosSpacing.space2,
-  },
-  monthCell: {
-    flexBasis: '30%',
-    flexGrow: 1,
-    paddingVertical: GgastosSpacing.space4,
+    gap: GgastosSpacing.space3,
+    padding: GgastosSpacing.space4,
     borderRadius: GgastosRadius.md,
-    backgroundColor: GgastosColors.bgBase,
-    alignItems: 'center',
+    backgroundColor: GgastosColors.bgSurfaceRaised,
   },
-  monthCellSelected: {
-    backgroundColor: GgastosColors.brandPrimary,
-  },
-  monthText: {
-    ...GgastosType.bodyMd,
-    color: GgastosColors.inkStrong,
-  },
-  monthTextSelected: {
-    color: GgastosColors.bgSurfaceRaised,
-  },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { flexDirection: 'row', alignItems: 'center', gap: GgastosSpacing.space1 },
+  titleText: { ...GgastosType.bodyLg, fontFamily: GgastosFonts.bodySemibold, color: GgastosColors.inkStrong },
+  nav: { flexDirection: 'row', alignItems: 'center', gap: GgastosSpacing.space6 },
 });

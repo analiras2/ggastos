@@ -27,6 +27,8 @@ export const monthDashboardSchema = z.object({
       plannedCents: centsSchema,
       actualCents: centsSchema,
       deltaCents: centsSchema,
+      // Planned entries plus imported items not matched to one, so a reconciled pair counts once.
+      entryCount: z.number().int().nonnegative().default(0),
     })
   ),
 });
@@ -85,3 +87,26 @@ export const categoryDetailsSchema = z.object({
   ),
 });
 export type CategoryDetails = z.infer<typeof categoryDetailsSchema>;
+
+// One movement of the month for the "Transações" tab: a planned entry or an imported item
+// that no planned entry claimed.
+export const monthTransactionSchema = z.object({
+  id: z.string().uuid(),
+  source: z.enum(['PLANNED', 'IMPORTED']),
+  title: z.string(),
+  categoryId: z.string().uuid().nullable(),
+  categoryCode: z.string().nullable(),
+  categoryName: z.string().nullable(),
+  impactType: impactTypeSchema,
+  amountCents: centsSchema,
+  date: z.string().nullable(),
+  isSettled: z.boolean(),
+});
+export type MonthTransaction = z.infer<typeof monthTransactionSchema>;
+
+export const monthTransactionsSchema = z.object({
+  month: monthSchema,
+  items: z.array(monthTransactionSchema),
+  lastImportAt: z.string().nullable(),
+});
+export type MonthTransactions = z.infer<typeof monthTransactionsSchema>;

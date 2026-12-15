@@ -9,7 +9,7 @@ import { AddMenu } from '@/shared/ui/navigation/add-menu';
 import { BottomTabBar } from '@/shared/ui/navigation/bottom-tab-bar';
 import type { BottomTabKey } from '@/shared/ui/navigation/bottom-tab-items';
 import { DashboardScreen } from '@/features/dashboard';
-import { currentMonthKey } from '@/shared/lib/month';
+import { currentMonthKey, monthShortLabel } from '@/shared/lib/month';
 import { useReconciliationInbox } from '@/features/reconciliation';
 import { StatisticsScreen } from '@/features/reports';
 import { SettingsScreen } from '@/features/settings';
@@ -23,6 +23,7 @@ const MAX_CONTENT_WIDTH = 640;
 export function AppShell() {
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<BottomTabKey>('mes');
+  const [dashboardMonth, setDashboardMonth] = useState<string>(currentMonthKey);
   const addMenu = useAddMenuViewModel();
   const refreshAllData = useRefreshAllData();
   const inboxQuery = useReconciliationInbox(currentMonthKey());
@@ -39,7 +40,7 @@ export function AppShell() {
       <View style={styles.column}>
         <View style={styles.content}>
           <PullToRefresh onRefresh={refreshAllData}>
-            {activeTab === 'mes' ? <DashboardScreen /> : null}
+            {activeTab === 'mes' ? <DashboardScreen monthKey={dashboardMonth} onChangeMonth={setDashboardMonth} /> : null}
             {activeTab === 'plano' ? <PlanHubScreen pendingCount={pendingSuggestionsCount} /> : null}
             {activeTab === 'estatisticas' ? <StatisticsScreen /> : null}
             {activeTab === 'ajustes' ? <SettingsScreen /> : null}
@@ -49,6 +50,7 @@ export function AppShell() {
         <BottomTabBar
           active={activeTab}
           onChange={handleChangeTab}
+          activeLabels={{ mes: monthShortLabel(dashboardMonth) }}
           badge={pendingSuggestionsCount}
           isAddOpen={addMenu.isMenuOpen}
           onPressAdd={addMenu.toggleMenu}
