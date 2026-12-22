@@ -1,74 +1,67 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { GgastosColors, GgastosRadius, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
-import { Icon } from '@/shared/ui/core/icon';
-import { FLOATING_NAV_CONTENT_CLEARANCE } from '@/shared/ui/navigation/floating-nav-metrics';
+import { GgastosColors, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
+import { Button } from '@/shared/ui/core/button';
 import { ChartViewToggle } from '@/shared/ui/forms/chart-view-toggle';
-import { WalletBalanceSheet } from '@/features/wallet';
-import { EditNameSheet } from '@/features/settings/edit-name-sheet';
-import { CategoryManagementSheet } from '@/features/settings/category-management-sheet';
-import { ProfileWalletCard } from '@/features/settings/profile-wallet-card';
+import { FLOATING_NAV_CONTENT_CLEARANCE } from '@/shared/ui/navigation/floating-nav-metrics';
+import { ProfileHeader } from '@/features/settings/profile-header';
 import { SettingsGroup, SettingsRow } from '@/features/settings/settings-group';
+import { SettingsSheets } from '@/features/settings/settings-sheets';
 import { useSettingsViewModel } from '@/features/settings/use-settings-view-model';
+
+const COMING_SOON = 'Em breve';
 
 export function SettingsScreen() {
   const viewModel = useSettingsViewModel();
+  const { setOpenSheet } = viewModel;
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Perfil</Text>
-
-        <ProfileWalletCard
-          isConfigured={viewModel.isWalletConfigured}
-          balanceCents={viewModel.balanceCents}
-          onPress={viewModel.openWallet}
+        <ProfileHeader
+          avatarId={viewModel.avatarId}
+          initials={viewModel.initials}
+          onPressAvatar={() => setOpenSheet('avatar')}
         />
 
-        <SettingsGroup title="Conta">
-          <SettingsRow icon="user" title="Nome" subtitle={viewModel.name} onPress={viewModel.openEditName} />
-          <View style={styles.divider} />
-          <SettingsRow icon="mail" title="E-mail" subtitle={viewModel.email} />
+        <SettingsGroup title="Seus dados">
+          <SettingsRow title="Nome" subtitle={viewModel.name} onPress={() => setOpenSheet('name')} />
+          <SettingsRow title="Email" subtitle={viewModel.email} />
         </SettingsGroup>
 
         <SettingsGroup title="Preferências">
+          <SettingsRow title="Notificações" subtitle={COMING_SOON} isUnavailable />
+          <SettingsRow title="Lembretes" subtitle={COMING_SOON} isUnavailable />
+          <SettingsRow title="Carteira" subtitle={viewModel.walletLabel} onPress={() => setOpenSheet('wallet')} />
           <SettingsRow
-            icon="tags"
-            title="Categorias"
-            subtitle="Criar, editar e ocultar categorias pessoais"
-            onPress={viewModel.openCategories}
-          />
-          <View style={styles.divider} />
-          <SettingsRow
-            icon="chart-pie"
             title="Gráfico padrão"
             subtitle="Como as estatísticas abrem"
             trailing={<ChartViewToggle value={viewModel.chartPreference} onChange={viewModel.setChartPreference} />}
           />
         </SettingsGroup>
 
-        <Pressable
-          accessibilityRole="button"
+        <SettingsGroup title="Configurações avançadas">
+          <SettingsRow title="Excluir dados" onPress={() => setOpenSheet('delete-data')} />
+          <SettingsRow
+            title="Categorias"
+            subtitle="Edite, exclua ou adicione"
+            onPress={() => setOpenSheet('categories')}
+          />
+        </SettingsGroup>
+
+        <Button
+          fullWidth
+          variant="ghost"
           disabled={viewModel.isSigningOut}
           onPress={viewModel.handleSignOut}
-          style={styles.signOut}
         >
-          <Icon name="log-out" size={20} color={GgastosColors.expense} />
-          <Text style={styles.signOutLabel}>{viewModel.isSigningOut ? 'Saindo...' : 'Sair'}</Text>
-        </Pressable>
+          {viewModel.isSigningOut ? 'Saindo...' : 'Sair'}
+        </Button>
         {viewModel.signOutError ? <Text style={styles.error}>{viewModel.signOutError}</Text> : null}
       </ScrollView>
 
-      <WalletBalanceSheet
-        visible={viewModel.isWalletVisible}
-        mode={viewModel.isWalletConfigured ? 'adjust' : 'setup'}
-        currentCents={viewModel.balanceCents}
-        onClose={viewModel.closeWallet}
-        onDone={viewModel.closeWallet}
-      />
-      <EditNameSheet visible={viewModel.isEditNameVisible} currentName={viewModel.name} onClose={viewModel.closeEditName} />
-      <CategoryManagementSheet visible={viewModel.isCategoriesVisible} onClose={viewModel.closeCategories} />
+      <SettingsSheets viewModel={viewModel} />
     </SafeAreaView>
   );
 }
@@ -76,21 +69,10 @@ export function SettingsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: GgastosColors.bgBase },
   content: {
-    padding: GgastosSpacing.space5,
+    padding: GgastosSpacing.space4,
+    paddingTop: GgastosSpacing.space6,
     paddingBottom: FLOATING_NAV_CONTENT_CLEARANCE,
-    gap: GgastosSpacing.space5,
+    gap: GgastosSpacing.space4,
   },
-  title: { ...GgastosType.displayLg, color: GgastosColors.inkStrong },
-  divider: { height: 1, backgroundColor: GgastosColors.lineSofter },
-  signOut: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: GgastosSpacing.space2,
-    minHeight: 52,
-    borderRadius: GgastosRadius.lg,
-    backgroundColor: GgastosColors.bgSurfaceRaised,
-  },
-  signOutLabel: { ...GgastosType.bodyMd, fontWeight: '700', color: GgastosColors.expense },
   error: { ...GgastosType.bodySm, color: GgastosColors.expense, textAlign: 'center' },
 });

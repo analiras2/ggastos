@@ -52,6 +52,18 @@ export async function updateDisplayName(user: User, displayName: string) {
   }
 }
 
+// Saves the picked avatar on the account, so it is in the session and follows the person to any device.
+export async function updateAvatar(avatarId: string) {
+  if (!supabase) {
+    throw new Error('Supabase is not configured.');
+  }
+
+  const { error } = await supabase.auth.updateUser({ data: { avatar_id: avatarId } });
+  if (error) {
+    throw error;
+  }
+}
+
 export async function signOut() {
   if (!supabase) {
     return;

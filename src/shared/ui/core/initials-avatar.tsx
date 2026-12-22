@@ -6,7 +6,7 @@ const DEFAULT_AVATAR_SIZE = 80;
 
 type InitialsAvatarProps = { initials: string; size?: number };
 
-// Round avatar with the person's initials, used until profile photos exist.
+// Round avatar with the person's initials, shown until they pick an avatar.
 export function InitialsAvatar({ initials, size = DEFAULT_AVATAR_SIZE }: InitialsAvatarProps) {
   return (
     <View

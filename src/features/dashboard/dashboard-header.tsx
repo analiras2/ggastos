@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GgastosColors, GgastosType, GgastosSpacing } from '@/shared/theme/ggastos-theme';
 import { Icon } from '@/shared/ui/core/icon';
-import { InitialsAvatar } from '@/shared/ui/core/initials-avatar';
+import { UserAvatar } from '@/shared/ui/core/user-avatar';
 import type { Greeting } from '@/features/dashboard/use-greeting';
 
 const SEARCH_ICON_SIZE = 24;
@@ -14,7 +14,7 @@ type DashboardHeaderProps = { greeting: Greeting; onPressSearch: () => void };
 export function DashboardHeader({ greeting, onPressSearch }: DashboardHeaderProps) {
   return (
     <View style={styles.row}>
-      <InitialsAvatar initials={greeting.initials} />
+      <UserAvatar avatarId={greeting.avatarId} initials={greeting.initials} />
       <View style={styles.texts}>
         <Text style={styles.salutation}>{greeting.salutation}</Text>
         <Text style={styles.name} numberOfLines={1}>{greeting.name}</Text>

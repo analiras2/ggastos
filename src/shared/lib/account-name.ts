@@ -32,3 +32,9 @@ export function nameInitials(fullName: string): string {
   const picked = words.length > MAX_INITIALS ? [words[0], words[words.length - 1]] : words;
   return picked.map((word) => word.charAt(0).toUpperCase()).join('');
 }
+
+// Id of the avatar saved with the account (see `avatar-catalog.ts`), when one was picked.
+export function accountAvatarId(user: AccountUser | null | undefined): string | null {
+  const value = user?.user_metadata?.avatar_id;
+  return typeof value === 'string' ? value : null;
+}

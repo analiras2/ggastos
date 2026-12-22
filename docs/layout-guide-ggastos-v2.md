@@ -131,7 +131,7 @@ Ordem: `Mês`, `Plano`, botão `+`, `Estatísticas`, `Perfil`.
 - `Mês` é a tela principal e default do app.
 - `Plano` concentra planejamento, recorrentes e a revisão de pendências.
 - `Estatísticas` traz os relatórios do mês.
-- `Perfil` contém conta, carteira, categorias e preferências.
+- `Perfil` contém conta, avatar, carteira, categorias, preferências e a exclusão de dados.
 
 ## Inventário de telas
 
@@ -156,7 +156,7 @@ Objetivo:
 - ser a tela central do produto.
 
 Estrutura de cima para baixo (detalhes em "Anatomia detalhada do dashboard mensal"):
-1. saudação com avatar de iniciais e busca;
+1. saudação com avatar e busca;
 2. aviso preto (no máximo um);
 3. título do mês com setas e seletor em calendário;
 4. resumo `Entrada` / `Saída` / `Saldo mensal`;
@@ -240,7 +240,7 @@ Estrutura:
 ## Anatomia detalhada do dashboard mensal
 
 ### Header
-- avatar redondo com as iniciais do usuário (`InitialsAvatar`), saudação (`Bom dia`,
+- avatar redondo escolhido no perfil, ou as iniciais enquanto não há um (`UserAvatar`), saudação (`Bom dia`,
   `Boa tarde`, `Boa noite`) e o primeiro nome;
 - ícone de busca no canto direito, que abre a busca de lançamentos.
 
@@ -297,11 +297,29 @@ pílula preto `+ Importar fatura`:
 Ilustração, `Mês sem lançamentos`, texto curto e duas ações: `Importar fatura` e o botão
 preto `+ Novo lançamento`.
 
+## Anatomia detalhada do perfil
+
+- título `Perfil` à esquerda e avatar de 80 px à direita, com um lápis que abre a escolha de avatar;
+- cada seção tem um título e um card branco com borda fina; linhas com título, descrição e seta,
+  sem ícones, separadas por uma linha fina;
+- `Seus dados`: Nome (editável) e Email (só leitura, sem seta);
+- `Preferências`: Notificações e Lembretes (`Em breve`, desativados), Carteira e Gráfico padrão;
+- `Configurações avançadas`: Excluir dados e Categorias;
+- `Sair` no fim da tela.
+
+### Escolha de avatar
+- grade de 4 colunas com 28 ilustrações (`avatar-catalog.ts`), anel rosa no selecionado;
+- só salva ao tocar em `Salvar`; o id fica nos metadados da conta (`avatar_id`).
+
+### Excluir dados
+- explica o que é apagado e só libera o botão depois de digitar `EXCLUIR`;
+- apaga os dados financeiros e as categorias pessoais; conta, nome e avatar continuam.
+
 ## Sistema de componentes
 
 ### Componentes da tela do mês
 Em `src/shared/ui/`:
-- `InitialsAvatar`, `NoticeCard`, `MonthTitleHeader`, `MonthYearPicker`
+- `UserAvatar` (com `InitialsAvatar`), `NoticeCard`, `MonthTitleHeader`, `MonthYearPicker`
   (com `CalendarDaysGrid` e `CalendarMonthsGrid`)
 - `MonthSummaryCard`, `FlowArrow`, `SegmentedControl`
 - `TransactionListRow`, `CategoryCard`
