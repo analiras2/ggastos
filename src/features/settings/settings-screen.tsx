@@ -3,7 +3,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GgastosColors, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
 import { Button } from '@/shared/ui/core/button';
-import { Icon } from '@/shared/ui/core/icon';
 import { ChartViewToggle } from '@/shared/ui/forms/chart-view-toggle';
 import { FLOATING_NAV_CONTENT_CLEARANCE } from '@/shared/ui/navigation/floating-nav-metrics';
 import { ProfileHeader } from '@/features/settings/profile-header';
@@ -11,7 +10,6 @@ import { SettingsGroup, SettingsRow } from '@/features/settings/settings-group';
 import { SettingsSheets } from '@/features/settings/settings-sheets';
 import { useSettingsViewModel } from '@/features/settings/use-settings-view-model';
 
-const SIGN_OUT_ICON_SIZE = 20;
 const COMING_SOON = 'Em breve';
 
 export function SettingsScreen() {
@@ -56,7 +54,6 @@ export function SettingsScreen() {
           fullWidth
           variant="ghost"
           disabled={viewModel.isSigningOut}
-          icon={<Icon name="log-out" size={SIGN_OUT_ICON_SIZE} />}
           onPress={viewModel.handleSignOut}
         >
           {viewModel.isSigningOut ? 'Saindo...' : 'Sair'}
