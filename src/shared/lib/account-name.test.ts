@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountName, firstName, nameInitials } from '@/shared/lib/account-name';
+import { accountAvatarId, accountName, firstName, nameInitials } from '@/shared/lib/account-name';
 
 describe('accountName', () => {
   it('prefers the name saved with the account', () => {
@@ -33,5 +33,13 @@ describe('nameInitials', () => {
   it('works with a single name or extra spaces', () => {
     expect(nameInitials('  ana  ')).toBe('A');
     expect(nameInitials('')).toBe('');
+  });
+});
+
+describe('accountAvatarId', () => {
+  it('reads the saved avatar, or null when there is none', () => {
+    expect(accountAvatarId({ user_metadata: { avatar_id: '07' } })).toBe('07');
+    expect(accountAvatarId({ user_metadata: {} })).toBeNull();
+    expect(accountAvatarId(null)).toBeNull();
   });
 });

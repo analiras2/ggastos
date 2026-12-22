@@ -18,6 +18,8 @@ export const GgastosColors = {
   lineSoft: '#E5E5EA',
   lineSofter: '#E9E9E9',
 
+  selection: '#FF2D55',
+
   brandPrimary: '#000000',
   brandPrimaryDark: '#000000',
   brandPrimarySoft: '#E9E9E9',

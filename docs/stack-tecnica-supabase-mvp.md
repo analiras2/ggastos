@@ -67,6 +67,10 @@ inicial; `get_wallet(mês atual)` soma o movimento liquidado de cada mês desde 
 anteriores ao início (faturas antigas importadas só para o histórico) nunca alteram a carteira.
 `month_opening_balances` e suas RPCs não são mais usadas pelo app.
 
+**Excluir dados.** `delete_my_financial_data()` (`security invoker`) apaga, numa transação, todas as
+linhas do usuário nas tabelas financeiras e as categorias pessoais; `profiles` e o login ficam.
+Tabela nova com `user_id`? Inclua na função: `supabase/tests/delete-data-suite.mjs` falha se faltar.
+
 **Tipo do lançamento.** `planned_entries.impact_type` e `planning_templates.impact_type` são
 escolhidos no formulário e não precisam coincidir com o da categoria. `get_month_dashboard`
 devolve uma linha por categoria e por tipo.

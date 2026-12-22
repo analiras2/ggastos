@@ -1,69 +1,83 @@
-import type { ReactNode } from 'react';
+import { Children, Fragment, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { GgastosColors, GgastosRadius, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
+import { GgastosColors, GgastosFonts, GgastosRadius, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
 import { Icon } from '@/shared/ui/core/icon';
 
-const ICON_BADGE_SIZE = 40;
+const CHEVRON_SIZE = 24;
+const ROW_MIN_HEIGHT = 40;
 
 type SettingsGroupProps = { title: string; children: ReactNode };
 
-// A titled white card that holds a list of rows.
+// A title over an outlined card; the rows inside are separated by a hairline.
 export function SettingsGroup({ title, children }: SettingsGroupProps) {
   return (
     <View style={styles.group}>
       <Text style={styles.groupTitle}>{title}</Text>
-      <View style={styles.card}>{children}</View>
+      <View style={styles.card}>
+        {Children.toArray(children).map((row, index) => (
+          <Fragment key={index}>
+            {index > 0 ? <View style={styles.divider} /> : null}
+            {row}
+          </Fragment>
+        ))}
+      </View>
     </View>
   );
 }
 
 type SettingsRowProps = {
-  icon: string;
   title: string;
   subtitle?: string;
   onPress?: () => void;
   // Control at the end of the row, in place of the chevron.
   trailing?: ReactNode;
+  // Feature that does not exist yet: the row is faded and cannot be pressed.
+  isUnavailable?: boolean;
 };
 
-// Icon badge, texts and a chevron when it can be pressed.
-export function SettingsRow({ icon, title, subtitle, onPress, trailing }: SettingsRowProps) {
+// Title and description, with a chevron when the row can be pressed.
+export function SettingsRow({ title, subtitle, onPress, trailing, isUnavailable = false }: SettingsRowProps) {
+  const isPressable = !!onPress && !isUnavailable;
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} style={styles.row}>
-      <View style={styles.rowMain}>
-        <View style={styles.iconBadge}>
-          <Icon name={icon} size={18} color={GgastosColors.brandPrimary} />
-        </View>
-        <View style={styles.texts}>
-          <Text style={styles.title}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-        </View>
-        {trailing ?? (onPress ? <Icon name="chevron-right" size={18} color={GgastosColors.brandPrimary} /> : null)}
+    <Pressable
+      accessibilityRole={onPress || isUnavailable ? 'button' : undefined}
+      accessibilityState={{ disabled: isUnavailable }}
+      disabled={!isPressable}
+      onPress={onPress}
+      style={styles.row}
+    >
+      <View style={styles.texts}>
+        <Text style={[styles.title, isUnavailable && styles.unavailable]}>{title}</Text>
+        {subtitle ? <Text style={[styles.subtitle, isUnavailable && styles.unavailable]}>{subtitle}</Text> : null}
       </View>
+      {trailing ?? (isPressable ? <Icon name="chevron-right" size={CHEVRON_SIZE} /> : null)}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  group: { gap: GgastosSpacing.space2 },
-  groupTitle: { ...GgastosType.displaySm, color: GgastosColors.inkStrong },
+  group: { gap: GgastosSpacing.space4 },
+  groupTitle: { ...GgastosType.bodyLg, fontFamily: GgastosFonts.bodySemibold, color: GgastosColors.inkStrong },
   card: {
-    borderRadius: GgastosRadius.lg,
-    backgroundColor: GgastosColors.bgSurfaceRaised,
+    gap: GgastosSpacing.space2,
     paddingHorizontal: GgastosSpacing.space4,
+    paddingVertical: GgastosSpacing.space2,
+    borderWidth: 1,
+    borderColor: GgastosColors.bgSurface,
+    borderRadius: GgastosRadius.xs,
+    backgroundColor: GgastosColors.bgBase,
   },
-  row: { paddingVertical: GgastosSpacing.space3 },
-  rowMain: { flexDirection: 'row', alignItems: 'center', gap: GgastosSpacing.space3 },
-  iconBadge: {
-    width: ICON_BADGE_SIZE,
-    height: ICON_BADGE_SIZE,
-    borderRadius: ICON_BADGE_SIZE / 2,
-    backgroundColor: GgastosColors.brandPrimarySoft,
+  divider: { height: 1, backgroundColor: GgastosColors.bgSurface },
+  row: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: GgastosSpacing.space4,
+    minHeight: ROW_MIN_HEIGHT,
+    paddingVertical: GgastosSpacing.space2,
   },
-  texts: { flex: 1, gap: 2 },
-  title: { ...GgastosType.bodyMd, fontWeight: '700', color: GgastosColors.inkStrong },
-  subtitle: { ...GgastosType.bodySm, color: GgastosColors.inkSoft },
+  texts: { flex: 1 },
+  title: { ...GgastosType.bodyLg, fontFamily: GgastosFonts.bodyBold, color: GgastosColors.inkStrong },
+  subtitle: { ...GgastosType.bodyMd, color: GgastosColors.inkStrong },
+  unavailable: { color: GgastosColors.inkFaint },
 });
