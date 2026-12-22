@@ -1,8 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GgastosColors, GgastosRadius, GgastosType } from '@/shared/theme/ggastos-theme';
-import { GlassSurface } from '@/shared/ui/core/glass-surface';
+import { GgastosColors, GgastosRadius, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
 import { Icon } from '@/shared/ui/core/icon';
 import { AddFabIcon } from '@/shared/ui/navigation/add-fab-icon';
 import { TABS_AFTER_ADD, TABS_BEFORE_ADD, type BottomTabKey, type TabItem } from '@/shared/ui/navigation/bottom-tab-items';
@@ -10,24 +9,28 @@ import {
   FLOATING_NAV_FAB_RAISE,
   FLOATING_NAV_FAB_SIZE,
   FLOATING_NAV_HEIGHT,
-  FLOATING_NAV_MARGIN,
-  FLOATING_NAV_MAX_WIDTH,
 } from '@/shared/ui/navigation/floating-nav-metrics';
 
-const ADD_SLOT_WIDTH = 84;
-const ACTIVE_TAB_TINT = 'rgba(31, 107, 87, 0.14)';
-const NAV_RADIUS = FLOATING_NAV_HEIGHT / 2;
+const ADD_SLOT_WIDTH = 72;
+const TAB_ICON_SIZE = 24;
+const NAV_TOP_RADIUS = 20;
+const BADGE_SIZE = 16;
+const BADGE_OFFSET_TOP = 6;
+const BADGE_OFFSET_RIGHT = 14;
 
 type BottomTabBarProps = {
   active: BottomTabKey;
   onChange: (key: BottomTabKey) => void;
+  // Overrides a tab's label while it is active (the "Mês" tab shows the open month, e.g. "Dez").
+  activeLabels?: Partial<Record<BottomTabKey, string>>;
   badge?: number;
   isAddOpen: boolean;
   onPressAdd: () => void;
 };
 
-// Floating, centered, rounded navigation with the "add" button raised in the middle.
-export function BottomTabBar({ active, onChange, badge, isAddOpen, onPressAdd }: BottomTabBarProps) {
+// White navigation docked to the bottom: the active tab is black with its label, the others gray
+// icons only, and the "add" button raised in the middle.
+export function BottomTabBar({ active, onChange, activeLabels, badge, isAddOpen, onPressAdd }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
 
   const renderTab = (tab: TabItem) => {
@@ -37,28 +40,24 @@ export function BottomTabBar({ active, onChange, badge, isAddOpen, onPressAdd }:
         key={tab.key}
         accessibilityRole="button"
         accessibilityLabel={tab.label}
+        accessibilityState={{ selected: isActive }}
         onPress={() => onChange(tab.key)}
-        style={[
-          styles.tab,
-          isActive && styles.activeTab,
-          isActive && tab.edge === 'start' && styles.startEdgeTab,
-          isActive && tab.edge === 'end' && styles.endEdgeTab,
-        ]}
+        style={styles.tab}
       >
-        <Icon name={tab.icon} size={22} color={isActive ? GgastosColors.brandPrimary : GgastosColors.inkFaint} />
+        <Icon name={tab.icon} size={TAB_ICON_SIZE} color={isActive ? GgastosColors.inkStrong : GgastosColors.inkFaint} />
         {tab.key === 'plano' && !!badge && badge > 0 ? (
           <View style={styles.badge}>
             <Text style={styles.badgeLabel}>{badge}</Text>
           </View>
         ) : null}
-        {isActive ? <Text style={styles.label}>{tab.label}</Text> : null}
+        {isActive ? <Text style={styles.label}>{activeLabels?.[tab.key] ?? tab.label}</Text> : null}
       </Pressable>
     );
   };
 
   return (
-    <View pointerEvents="box-none" style={[styles.anchor, { paddingBottom: FLOATING_NAV_MARGIN + insets.bottom }]}>
-      <GlassSurface style={styles.nav}>
+    <View pointerEvents="box-none" style={styles.anchor}>
+      <View style={[styles.nav, { paddingBottom: insets.bottom }]}>
         {TABS_BEFORE_ADD.map(renderTab)}
         <View style={styles.addSlot}>
           <Pressable
@@ -71,76 +70,52 @@ export function BottomTabBar({ active, onChange, badge, isAddOpen, onPressAdd }:
           </Pressable>
         </View>
         {TABS_AFTER_ADD.map(renderTab)}
-      </GlassSurface>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  anchor: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    paddingHorizontal: FLOATING_NAV_MARGIN,
-  },
+  anchor: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   nav: {
-    width: '100%',
-    maxWidth: FLOATING_NAV_MAX_WIDTH,
-    height: FLOATING_NAV_HEIGHT,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderRadius: NAV_RADIUS,
+    alignItems: 'flex-start',
+    paddingHorizontal: GgastosSpacing.space4,
+    borderTopLeftRadius: NAV_TOP_RADIUS,
+    borderTopRightRadius: NAV_TOP_RADIUS,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: GgastosColors.lineSofter,
+    backgroundColor: GgastosColors.bgSurfaceRaised,
   },
   tab: {
     flex: 1,
     height: FLOATING_NAV_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
   },
-  // A tint instead of a solid color, so the glass shows through the selected tab.
-  activeTab: {
-    backgroundColor: ACTIVE_TAB_TINT,
-  },
-  // Middle tabs are square; edge tabs only round the outer side, following the pill.
-  startEdgeTab: { borderTopLeftRadius: NAV_RADIUS, borderBottomLeftRadius: NAV_RADIUS },
-  endEdgeTab: { borderTopRightRadius: NAV_RADIUS, borderBottomRightRadius: NAV_RADIUS },
-  addSlot: {
-    width: ADD_SLOT_WIDTH,
-    height: FLOATING_NAV_HEIGHT,
-    alignItems: 'center',
-  },
+  addSlot: { width: ADD_SLOT_WIDTH, height: FLOATING_NAV_HEIGHT, alignItems: 'center' },
   fab: {
     position: 'absolute',
     top: -FLOATING_NAV_FAB_RAISE,
     width: FLOATING_NAV_FAB_SIZE,
     height: FLOATING_NAV_FAB_SIZE,
-    borderRadius: FLOATING_NAV_FAB_SIZE / 2,
+    borderRadius: GgastosRadius.pill,
     backgroundColor: GgastosColors.brandPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   badge: {
     position: 'absolute',
-    top: 10,
-    right: 18,
-    minWidth: 16,
-    height: 16,
+    top: BADGE_OFFSET_TOP,
+    right: BADGE_OFFSET_RIGHT,
+    minWidth: BADGE_SIZE,
+    height: BADGE_SIZE,
     borderRadius: GgastosRadius.pill,
     backgroundColor: GgastosColors.warning,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: GgastosSpacing.space1,
   },
-  badgeLabel: {
-    ...GgastosType.micro,
-    color: GgastosColors.onPrimary,
-  },
-  label: {
-    ...GgastosType.label,
-    color: GgastosColors.brandPrimary,
-  },
+  badgeLabel: { ...GgastosType.micro, color: GgastosColors.onPrimary },
+  label: { ...GgastosType.bodySm, fontFamily: GgastosType.label.fontFamily, color: GgastosColors.inkStrong },
 });

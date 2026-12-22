@@ -21,6 +21,7 @@ const category = (overrides: Partial<DashboardCategory>): DashboardCategory => (
   plannedCents: 0,
   actualCents: 0,
   deltaCents: 0,
+  entryCount: 0,
   ...overrides,
 });
 
@@ -43,19 +44,25 @@ const dashboard = (categories: DashboardCategory[], summary: Partial<MonthDashbo
 });
 
 describe('formatDashboardData', () => {
-  it('formats the month, the expected balance and the commitment', () => {
-    const data = formatDashboardData(dashboard([]));
+  it('formats the month and what came in and went out', () => {
+    const data = formatDashboardData(dashboard([], { actualIncomeCents: 500000, actualExpenseCents: 193151 }));
 
     expect(data.month).toBe('Novembro 2026');
-    expect(data.expectedBalance).toBe(formatCurrencyCents(120000));
-    expect(data.commitment.value).toBe(formatCurrencyCents(30000));
+    expect(data.summary).toEqual({
+      income: formatCurrencyCents(500000),
+      expense: formatCurrencyCents(-193151),
+      balance: formatCurrencyCents(306849),
+    });
   });
 
-  it('shows open invoices only when there is something to pay', () => {
-    expect(formatDashboardData(dashboard([])).openInvoices).toBeNull();
-    expect(formatDashboardData(dashboard([], { openExpenseCents: 5000 })).openInvoices).toEqual({
-      value: formatCurrencyCents(5000),
-    });
+  it('counts the entries of each category', () => {
+    const [none, one, many] = formatDashboardData(
+      dashboard([category({ entryCount: 0 }), category({ entryCount: 1 }), category({ entryCount: 17 })])
+    ).categories;
+
+    expect(none.entryCountLabel).toBeNull();
+    expect(one.entryCountLabel).toBe('1 lançamento');
+    expect(many.entryCountLabel).toBe('17 lançamentos');
   });
 
   it('computes progress against the plan, rounded', () => {
@@ -107,9 +114,7 @@ describe('emptyDashboardData', () => {
   it('has no categories and zeroed totals for the month', () => {
     expect(emptyDashboardData('2026-02')).toEqual({
       month: 'Fevereiro 2026',
-      expectedBalance: formatCurrencyCents(0),
-      commitment: { value: formatCurrencyCents(0) },
-      openInvoices: null,
+      summary: { income: formatCurrencyCents(0), expense: formatCurrencyCents(0), balance: formatCurrencyCents(0) },
       categories: [],
       pendingReviewCount: 0,
     });

@@ -16,6 +16,10 @@ export function Icon({ name, size = 20, color = GgastosColors.inkStrong }: IconP
       {name === 'chevron-left' ? <Polyline {...common} points="15 18 9 12 15 6" /> : null}
       {name === 'chevron-down' ? <Polyline {...common} points="6 9 12 15 18 9" /> : null}
       {name === 'chevron-right' ? <Polyline {...common} points="9 18 15 12 9 6" /> : null}
+      {name === 'arrow-left' ? <><Line {...common} x1="19" y1="12" x2="5" y2="12" /><Polyline {...common} points="12 19 5 12 12 5" /></> : null}
+      {name === 'arrow-right' ? <><Line {...common} x1="5" y1="12" x2="19" y2="12" /><Polyline {...common} points="12 5 19 12 12 19" /></> : null}
+      {name === 'arrow-up' ? <><Line {...common} x1="12" y1="19" x2="12" y2="5" /><Polyline {...common} points="5 12 12 5 19 12" /></> : null}
+      {name === 'arrow-down' ? <><Line {...common} x1="12" y1="5" x2="12" y2="19" /><Polyline {...common} points="19 12 12 19 5 12" /></> : null}
       {name === 'circle' ? <Circle {...common} cx="12" cy="12" r="9" /> : null}
       {name === 'check-circle-2' ? <><Circle {...common} cx="12" cy="12" r="10" /><Polyline {...common} points="8 12 11 15 16 9" /></> : null}
       {name === 'circle-alert' ? <><Circle {...common} cx="12" cy="12" r="10" /><Line {...common} x1="12" y1="8" x2="12" y2="12" /><Line {...common} x1="12" y1="16" x2="12.01" y2="16" /></> : null}
@@ -40,7 +44,7 @@ export function Icon({ name, size = 20, color = GgastosColors.inkStrong }: IconP
       {name === 'wallet' ? <><Path {...common} d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><Path {...common} d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></> : null}
       {name === 'pencil' ? <><Path {...common} d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><Path {...common} d="m15 5 4 4" /></> : null}
       {name === 'search' ? <><Circle {...common} cx="11" cy="11" r="7" /><Line {...common} x1="21" y1="21" x2="16.5" y2="16.5" /></> : null}
-      {!['plus', 'search', 'x', 'check', 'check-check', 'chevron-left', 'chevron-right', 'chevron-down', 'circle', 'check-circle-2', 'circle-alert', 'clock', 'calendar', 'calendar-check', 'calendar-range', 'calendar-plus', 'list-checks', 'list-todo', 'repeat', 'settings', 'user', 'inbox', 'chart-pie', 'bar-chart', 'pencil', 'mail', 'log-out', 'wallet', 'file-up', 'upload', 'tags'].includes(name) ? <Circle {...common} cx="12" cy="12" r="8" /> : null}
+      {!['plus', 'search', 'arrow-left', 'arrow-right', 'arrow-up', 'arrow-down', 'x', 'check', 'check-check', 'chevron-left', 'chevron-right', 'chevron-down', 'circle', 'check-circle-2', 'circle-alert', 'clock', 'calendar', 'calendar-check', 'calendar-range', 'calendar-plus', 'list-checks', 'list-todo', 'repeat', 'settings', 'user', 'inbox', 'chart-pie', 'bar-chart', 'pencil', 'mail', 'log-out', 'wallet', 'file-up', 'upload', 'tags'].includes(name) ? <Circle {...common} cx="12" cy="12" r="8" /> : null}
     </Svg>
   );
 }

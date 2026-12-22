@@ -39,3 +39,11 @@ export function parseMonthKey(monthKey: string): { year: number; monthIndex: num
 export function buildMonthKey(year: number, monthIndex: number): string {
   return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
 }
+
+const MONTH_SHORT_LABEL_LENGTH = 3;
+
+// "2026-12" -> "Dez".
+export function monthShortLabel(monthKey: string): string {
+  const { monthIndex } = parseMonthKey(monthKey);
+  return MONTH_LABELS[monthIndex]?.slice(0, MONTH_SHORT_LABEL_LENGTH) ?? monthKey;
+}

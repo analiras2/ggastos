@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildMonthKey, monthLabel, parseMonthKey, shiftMonthKey } from '@/shared/lib/month';
+import { buildMonthKey, monthLabel, monthShortLabel, parseMonthKey, shiftMonthKey } from '@/shared/lib/month';
 
 describe('shiftMonthKey', () => {
   it('moves forward and backward', () => {
@@ -32,5 +32,12 @@ describe('parseMonthKey and buildMonthKey', () => {
   it('are inverses of each other', () => {
     const { year, monthIndex } = parseMonthKey('2026-09');
     expect(buildMonthKey(year, monthIndex)).toBe('2026-09');
+  });
+});
+
+describe('monthShortLabel', () => {
+  it('abbreviates the month name', () => {
+    expect(monthShortLabel('2026-12')).toBe('Dez');
+    expect(monthShortLabel('2027-03')).toBe('Mar');
   });
 });
