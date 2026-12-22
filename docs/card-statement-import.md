@@ -9,7 +9,7 @@ branch `pluggy-integration-snapshot`.
 ## Objetivo
 
 Transformar linhas de fatura de cartão em transações realizadas sem duplicar
-parcelas já planejadas. O usuário envia um CSV, revisa o resumo de processamento
+parcelas já planejadas. O usuário envia até 5 faturas de uma vez, categoriza o que é novo
 e usa a inbox de conciliação para casos ambíguos.
 
 ## Bancos e formatos suportados
@@ -29,8 +29,9 @@ sintéticas em [`.specs/features/card-statement-import/fixtures/`](../.specs/fea
 
 ## Fluxo de processamento
 
-1. O usuário escolhe o arquivo (CSV ou PDF); o app lê o texto (CSV em UTF-8, ou Latin-1 se não for UTF-8 válido).
-2. O app chama a Edge Function `import-card-statement` com o texto e o mês
+1. O usuário escolhe até 5 arquivos (CSV ou PDF); o app lê o texto de cada um (CSV em UTF-8, ou Latin-1 se não
+   for UTF-8 válido). Um arquivo vazio, repetido ou sem texto é avisado antes de enviar.
+2. Em **Continuar**, um arquivo por vez, o app chama a Edge Function `import-card-statement` com o texto e o mês
    da fatura quando necessário; ela detecta o banco.
 3. O parser específico do banco normaliza as linhas e registra um lote em
    `statement_import_batches`.
@@ -38,6 +39,25 @@ sintéticas em [`.specs/features/card-statement-import/fixtures/`](../.specs/fea
    de origem; uma reimportação não cria duplicatas.
 5. O motor de conciliação procura o planejamento compatível. Matches claros são
    automáticos; casos ambíguos aparecem na inbox para revisão.
+6. Se algum arquivo falhar, o app volta para a lista de arquivos com o erro nele; os que já entraram ficam
+   marcados como importados e não são enviados de novo.
+7. Os lançamentos sem categoria das faturas enviadas aparecem em **Categorizar**.
+
+## Categorizar os lançamentos importados
+
+A lista (`categorize-step.tsx`) agrupa por data e mostra só os itens dos lotes recém-importados. Dá para
+categorizar um a um ou, em **Selecionar**, vários de uma vez. Sair com itens pendentes pede confirmação; eles
+continuam em Pendências, que usa o mesmo formulário.
+
+- **Título:** o título digitado vai para `imported_transactions.custom_title`. A descrição do banco não muda,
+  porque regras, conciliação e reimportação usam ela. A importação nunca envia `custom_title`, então
+  reimportar mantém o título. Vazio ou igual à descrição grava nulo. As telas mostram `custom_title`, depois
+  `merchant_name`, depois `description`.
+- **Recorrente:** cria um template mensal com o mesmo título, valor e categoria, a partir do mês seguinte ao do
+  item (nunca antes do mês atual). O item da fatura não muda. Fica desligado para parcelas, que já têm os
+  próximos meses previstos, e para créditos.
+- **Tipo, data e situação** só são exibidos: vêm da fatura.
+- **Autorização:** ligada, salva a regra do estabelecimento para as próximas faturas.
 
 ## Regras importantes
 
@@ -59,8 +79,8 @@ sintéticas em [`.specs/features/card-statement-import/fixtures/`](../.specs/fea
 ## Remover um item da fatura
 
 Qualquer item importado pode ser removido (por exemplo, um item que não é seu ou uma linha que não
-deveria ter entrado): em **Mês, categoria, item, Remover**, ou em **Revisar categorias, Remover item da
-fatura**. Os dois pedem confirmação.
+deveria ter entrado): em **Mês, categoria, item, Remover**, ou em **Categorizar lançamento, Excluir item
+da fatura**. Os dois pedem confirmação.
 
 - **Fica removido:** a função `remove_imported_transaction` só marca `deleted_at`. Importar o mesmo
   arquivo de novo não traz o item de volta, porque a importação nunca escreve essa coluna.
@@ -91,11 +111,10 @@ não aparece. Só mudam itens do mesmo tipo (despesa) e que contam no orçamento
 Cada fatura (lote) é **paga** (`PAID`, linhas `POSTED`) ou **em aberto** (`OPEN`, linhas
 `PENDING`).
 
-- **Ao importar:** a folha tem "Situação da fatura": Automático, Paga ou Em aberto.
-  Automático decide pela ordem: o arquivo (Bradesco, `Situação da Fatura`), o vencimento
+- **Ao importar:** o app decide sozinho, nesta ordem: o arquivo (Bradesco, `Situação da Fatura`), o vencimento
   no nome do arquivo (Nubank, `Nubank_AAAA-MM-DD.csv`: vencimento passado é paga, hoje ou
   futuro é em aberto) e, sem informação, paga.
-- **Reimportação:** só uma escolha explícita reabre uma fatura paga. Um arquivo que diz
+- **Reimportação:** nunca reabre uma fatura paga (a função ainda aceita `paymentStatus` explícito, que o app não envia). Um arquivo que diz
   "pago" paga linhas em aberto. Sugestões não mudam linhas já existentes.
 - **Depois:** em Pendências, a seção "Faturas" tem **Marcar como paga** e **Reabrir**
   (função `set_statement_payment_status`, que atualiza lote e linhas juntos).

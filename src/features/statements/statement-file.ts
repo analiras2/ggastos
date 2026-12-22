@@ -63,6 +63,20 @@ export function validateStatementFile(file: SelectedStatementFile): string | nul
   return null;
 }
 
-export async function readPickedFile(file: File): Promise<SelectedStatementFile> {
-  return { name: file.name, bytes: await file.arrayBuffer() };
+const NO_TEXT_MESSAGE =
+  'Não encontrei texto nesse arquivo. Se for um PDF escaneado, baixe a fatura direto do app do banco.';
+
+// Reads a chosen file up to the text to import. Throws with a message for the user when it cannot be used.
+export async function loadStatementContents(picked: File): Promise<string> {
+  const file: SelectedStatementFile = { name: picked.name, bytes: await picked.arrayBuffer() };
+  const problem = validateStatementFile(file);
+  if (problem) {
+    throw new Error(problem);
+  }
+
+  const contents = await readStatementContents(file);
+  if (!contents.trim()) {
+    throw new Error(NO_TEXT_MESSAGE);
+  }
+  return contents;
 }

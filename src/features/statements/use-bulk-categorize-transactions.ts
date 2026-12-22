@@ -8,10 +8,8 @@ import {
   type BulkCategorizeResult,
 } from '@/features/statements/bulk-categorization';
 import { merchantKey } from '@/features/statements/merchant-key';
-import {
-  UNCATEGORIZED_TRANSACTIONS_ROOT_KEY,
-  type UncategorizedTransaction,
-} from '@/features/statements/use-uncategorized-transactions';
+import type { UncategorizedTransaction } from '@/features/statements/uncategorized-transaction';
+import { UNCATEGORIZED_TRANSACTIONS_ROOT_KEY } from '@/features/statements/use-uncategorized-transactions';
 import { requireSupabase } from '@/shared/lib/supabase/require-supabase';
 
 export type BulkCategorizeInput = {

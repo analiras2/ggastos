@@ -10,7 +10,7 @@ export async function fetchUncategorizedDetails(month: string): Promise<Category
   const { data, error } = await supabase
     .from('imported_transactions')
     .select(
-      'id,description,amount_cents,posted_at,merchant_name,payment_method,tags,note,description_raw,statement_installment_index,statement_installment_total,statement_source_bank,impact_type'
+      'id,custom_title,description,amount_cents,posted_at,merchant_name,payment_method,tags,note,description_raw,statement_installment_index,statement_installment_total,statement_source_bank,impact_type'
     )
     .eq('competency_month', month)
     .is('internal_category_id', null)
@@ -32,6 +32,7 @@ export async function fetchUncategorizedDetails(month: string): Promise<Category
     plannedEntries: [],
     importedTransactions: (data ?? []).map((row) => ({
       id: row.id,
+      customTitle: row.custom_title,
       description: row.description,
       amountCents: row.amount_cents,
       postedAt: row.posted_at,

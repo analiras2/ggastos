@@ -1,5 +1,5 @@
 import { paymentMethodLabel } from '@/shared/lib/payment-method-label';
-import { formatIsoDateToBrazilian, formatTimestampToBrazilian } from '@/shared/lib/form-utils';
+import { formatIsoDateToBrazilian } from '@/shared/lib/form-utils';
 import type { ImpactType } from '@/shared/contracts/finance';
 import type { EditablePlannedEntry } from '@/features/planned-entries';
 import type { CategoryDetails } from '@/features/dashboard/contract';
@@ -35,7 +35,7 @@ const PLANNED_STATUS_LABELS: Record<PlannedEntry['status'], string> = {
   CANCELLED: 'Cancelado',
 };
 
-const BANK_LABELS: Record<string, string> = { BRADESCO: 'Bradesco', NUBANK: 'Nubank' };
+const BANK_LABELS: Record<string, string> = { BRADESCO: 'Bradesco', NUBANK: 'Nubank', MERCADO_PAGO: 'Mercado Pago' };
 
 function installmentText(index: number | null, total: number | null): string | null {
   return index !== null && total !== null ? `${index} de ${total}` : null;
@@ -58,13 +58,24 @@ export function plannedDetailLines(entry: PlannedEntry, categoryName: string): D
   ]);
 }
 
+// The user's own title wins over the merchant name and the bank description.
+export function transactionTitle(transaction: ImportedTransaction): string {
+  return transaction.customTitle ?? transaction.merchantName ?? transaction.description;
+}
+
+// What the bank wrote, when it is not what the title already shows.
+function originalDescription(transaction: ImportedTransaction): string | null {
+  const original = transaction.descriptionRaw ?? transaction.description;
+  const shown = transaction.customTitle ?? transaction.description;
+  return original === shown ? null : original;
+}
+
 export function transactionDetailLines(transaction: ImportedTransaction, categoryName: string): DetailLine[] {
-  const hasDifferentOriginal = transaction.descriptionRaw && transaction.descriptionRaw !== transaction.description;
   return toLines([
     ['Categoria', categoryName],
-    ['Data', formatTimestampToBrazilian(transaction.postedAt)],
+    ['Data', formatIsoDateToBrazilian(transaction.postedAt)],
     ['Estabelecimento', transaction.merchantName],
-    ['Descrição original', hasDifferentOriginal ? transaction.descriptionRaw : null],
+    ['Descrição original', originalDescription(transaction)],
     ['Parcela', installmentText(transaction.installmentIndex, transaction.installmentTotal)],
     ['Forma de pagamento', paymentMethodLabel(transaction.paymentMethod)],
     ['Origem', transaction.sourceBank ? `Fatura ${BANK_LABELS[transaction.sourceBank] ?? transaction.sourceBank}` : null],

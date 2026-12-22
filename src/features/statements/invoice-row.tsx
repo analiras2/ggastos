@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/core/button';
 import { GgastosColors, GgastosRadius, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
 import { formatCurrencyCents } from '@/shared/lib/format-currency';
 import { monthLabel } from '@/shared/lib/month';
+import { BANK_NAMES } from '@/features/statements/statement-bank';
 import type { StatementInvoice } from '@/features/statements/use-statement-invoices';
 
 type InvoiceRowProps = {
@@ -15,7 +16,7 @@ type InvoiceRowProps = {
 
 function InvoiceRowComponent({ invoice, isUpdating, onTogglePayment }: InvoiceRowProps) {
   const isOpen = invoice.paymentStatus === 'OPEN';
-  const bankName = invoice.bank === 'BRADESCO' ? 'Bradesco' : 'Nubank';
+  const bankName = BANK_NAMES[invoice.bank];
   const month = invoice.invoiceMonth ? monthLabel(invoice.invoiceMonth) : invoice.fileName;
   const handlePress = useCallback(() => onTogglePayment(invoice), [invoice, onTogglePayment]);
 
