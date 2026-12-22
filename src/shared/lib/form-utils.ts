@@ -30,14 +30,9 @@ export function installmentCountFromInput(text: string): number {
   return digitsOnly ? parseInt(digitsOnly, 10) : 0;
 }
 
-// Formats a YYYY-MM-DD date without going through Date, which would read it as UTC midnight and
-// show the previous day in time zones behind UTC.
+// Formats a YYYY-MM-DD date, or the day of a statement item (stored as midnight UTC). It never goes
+// through Date, which would show the previous day in time zones behind UTC.
 export function formatIsoDateToBrazilian(isoDate: string): string {
   const [year, month, day] = isoDate.slice(0, 10).split('-');
   return `${day}/${month}/${year}`;
-}
-
-// Formats an ISO timestamp (a moment in time) in the user's time zone as DD/MM/YYYY.
-export function formatTimestampToBrazilian(timestamp: string): string {
-  return formatDateToBrazilian(new Date(timestamp));
 }

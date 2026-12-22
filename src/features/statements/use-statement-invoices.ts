@@ -4,7 +4,7 @@ import type {
   StatementBank,
   StatementPaymentStatus,
 } from '@/features/statements/use-import-card-statement';
-import { isStatementBank } from '@/features/statements/statement-import-summary';
+import { isStatementBank } from '@/features/statements/statement-bank';
 import { requireSupabase } from '@/shared/lib/supabase/require-supabase';
 
 export type StatementInvoice = {

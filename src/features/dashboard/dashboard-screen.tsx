@@ -73,7 +73,7 @@ export function DashboardScreen({ monthKey, onChangeMonth }: DashboardScreenProp
           title={statementPrompt.prompt.title}
           message={statementPrompt.prompt.message}
           highlight={statementPrompt.prompt.highlight}
-          actionLabel="Importar fatura"
+          actionLabel="+ Importar fatura"
           onAction={statementPrompt.onImport}
           onClose={statementPrompt.onDismiss}
         />

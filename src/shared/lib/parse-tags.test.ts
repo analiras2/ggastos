@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseTagsInput } from '@/shared/lib/parse-tags';
+import { normalizeTag, parseTagsInput } from '@/shared/lib/parse-tags';
 
 describe('parseTagsInput', () => {
   it('splits on spaces and keeps accents', () => {
@@ -14,5 +14,19 @@ describe('parseTagsInput', () => {
 
   it('removes repeated tags', () => {
     expect(parseTagsInput('#a #a #b')).toEqual(['#a', '#b']);
+  });
+});
+
+describe('normalizeTag', () => {
+  it('turns what was typed into a #word', () => {
+    expect(normalizeTag('casa')).toBe('#casa');
+    expect(normalizeTag('  #irmã ')).toBe('#irmã');
+    expect(normalizeTag('casa nova')).toBe('#casa-nova');
+  });
+
+  it('refuses empty or unusable text', () => {
+    expect(normalizeTag('')).toBeNull();
+    expect(normalizeTag('#')).toBeNull();
+    expect(normalizeTag('a!b')).toBeNull();
   });
 });

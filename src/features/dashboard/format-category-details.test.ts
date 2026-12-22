@@ -33,6 +33,7 @@ const plannedEntry = (overrides: Partial<PlannedEntry>): PlannedEntry => ({
 
 const transaction = (overrides: Partial<ImportedTransaction>): ImportedTransaction => ({
   id: 'tx-1',
+  customTitle: null,
   description: 'PAG*MERCADO',
   amountCents: 2500,
   postedAt: '2026-11-03T12:00:00.000Z',

@@ -106,7 +106,7 @@ async function paymentStateOf(batchId, merchant) {
 async function readRows(userId) {
   const rows = await service(
     "GET",
-    `imported_transactions?select=description,internal_category_id,note,competency_month,statement_installment_index,payment_method&user_id=eq.${userId}&order=posted_at`,
+    `imported_transactions?select=description,custom_title,internal_category_id,note,competency_month,statement_installment_index,payment_method&user_id=eq.${userId}&order=posted_at`,
   );
   return new Map(rows.map((row) => [row.description, row]));
 }
@@ -155,7 +155,7 @@ async function main() {
   // The user categorizes two rows and writes a note, then a rule appears for a third merchant.
   const before = await readRows(user.userId);
   assert(before.size === 3, "expected three imported rows");
-  await service("PATCH", `imported_transactions?user_id=eq.${user.userId}&description=eq.Padaria%20Central`, { internal_category_id: userCategory, note: "minha nota" });
+  await service("PATCH", `imported_transactions?user_id=eq.${user.userId}&description=eq.Padaria%20Central`, { internal_category_id: userCategory, note: "minha nota", custom_title: "Pão da semana" });
   await service("PATCH", `imported_transactions?user_id=eq.${user.userId}&description=eq.Mercado%20Bom%20Preco`, { internal_category_id: userCategory });
   await service("POST", "user_category_rules", { user_id: user.userId, rule_type: "DESCRIPTION_CONTAINS", rule_value: "padaria", target_category_id: ruleCategory, priority: 0 });
   await service("POST", "user_category_rules", { user_id: user.userId, rule_type: "DESCRIPTION_CONTAINS", rule_value: "loja parcelada", target_category_id: ruleCategory, priority: 0 });
@@ -176,6 +176,10 @@ async function main() {
 
   await check("the note written by the user survives", async () => {
     assertEqual(after.get("Padaria Central").note, "minha nota", "note");
+  });
+
+  await check("the title given by the user survives and the bank description stays", async () => {
+    assertEqual(after.get("Padaria Central").custom_title, "Pão da semana", "custom title");
   });
 
   await check("an uncategorized row is still filled by the rules", async () => {

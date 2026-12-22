@@ -8,7 +8,7 @@ import {
 } from '@/features/statements/bulk-categorization';
 import { merchantKey } from '@/features/statements/merchant-key';
 import { useBulkCategorizeTransactions } from '@/features/statements/use-bulk-categorize-transactions';
-import type { UncategorizedTransaction } from '@/features/statements/use-uncategorized-transactions';
+import type { UncategorizedTransaction } from '@/features/statements/uncategorized-transaction';
 
 export interface BulkCategorizeViewModel {
   categories: CategoryOption[];
