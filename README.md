@@ -50,9 +50,7 @@ cp mobile/.env.example mobile/.env
 
 Edite `mobile/.env` e preencha `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` com a
 chave **Publishable** exibida por `supabase status`. A URL local padrão já é
-`http://127.0.0.1:54321`. Para o login automático do app pessoal, preencha
-também `EXPO_PUBLIC_OWNER_EMAIL` e `EXPO_PUBLIC_OWNER_PASSWORD`; se deixá-las
-vazias, a tela de login será exibida.
+`http://127.0.0.1:54321`. As credenciais de acesso são configuradas localmente no arquivo de ambiente e nunca são versionadas.
 
 Instale as dependências e escolha uma plataforma:
 
@@ -90,7 +88,7 @@ npx expo install --check
 
 ## Estratégia ativa
 
-- Importação assistida de faturas CSV de **Nubank** e **Bradesco**.
+- Importação assistida de faturas de cartão em CSV.
 - Idempotência por fingerprint de origem: reimportar um arquivo não duplica
   transações já persistidas.
 - Conciliação 1:1 reaproveitada para que parcelas planejadas não sejam somadas
