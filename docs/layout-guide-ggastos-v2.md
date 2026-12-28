@@ -315,6 +315,22 @@ preto `+ Novo lançamento`.
 - explica o que é apagado e só libera o botão depois de digitar `EXCLUIR`;
 - apaga os dados financeiros e as categorias pessoais; conta, nome e avatar continuam.
 
+## Anatomia do fluxo de importação
+
+Figma: seção `53:11522`. Tudo acontece em uma folha só, `Importar fatura`
+(`src/features/statements/statement-import-sheet.tsx`).
+
+- **Arquivos:** um card por arquivo com nome, tamanho, `x` e barra de progresso; o erro do arquivo ocupa o
+  lugar da barra. Abaixo, `Selecionar arquivo` e o botão `Continuar`. Limite de 5.
+- **Sincronizando:** esqueleto da lista e a barra inferior `Sincronizando...`.
+- **Categorizar:** itens por data, com o banco na cor dele (`bankNubank`, `bankBradesco`, `bankMercadoPago`),
+  título, valor e a pílula `Categorizar`.
+- **Seleção:** `Selecionar` mostra as caixas e o rodapé com quantidade, total, `Cancelar` e `Categorizar`.
+- **Categorizar lançamento:** título, categoria, frequência, tags e autorização são editáveis; tipo, data, valor e
+  situação só são exibidos.
+- **Sair com pendências:** `Quer realmente sair?`, com `Continuar categorizando` e `Sair e terminar depois`.
+- **Fim:** `Tudo categorizado`, com o resumo da importação e `Concluir`.
+
 ## Sistema de componentes
 
 ### Componentes da tela do mês

@@ -38,7 +38,7 @@ async function fetchCategoryDetails(
     supabase
       .from('imported_transactions')
       .select(
-        'id,description,amount_cents,posted_at,merchant_name,payment_method,tags,note,description_raw,statement_installment_index,statement_installment_total,statement_source_bank,impact_type'
+        'id,custom_title,description,amount_cents,posted_at,merchant_name,payment_method,tags,note,description_raw,statement_installment_index,statement_installment_total,statement_source_bank,impact_type'
       )
       .eq('competency_month', month)
       .eq('internal_category_id', categoryId)
@@ -80,6 +80,7 @@ async function fetchCategoryDetails(
     })),
     importedTransactions: (transactionsResult.data ?? []).map((row) => ({
       id: row.id,
+      customTitle: row.custom_title,
       description: row.description,
       amountCents: row.amount_cents,
       postedAt: row.posted_at,

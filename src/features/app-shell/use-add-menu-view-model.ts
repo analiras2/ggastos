@@ -7,13 +7,11 @@ export function useAddMenuViewModel() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAddPlanVisible, setIsAddPlanVisible] = useState(false);
   const [isImportVisible, setIsImportVisible] = useState(false);
-  const [reviewBatchId, setReviewBatchId] = useState<string | null>(null);
 
   const toggleMenu = useCallback(() => setIsMenuOpen((current) => !current), []);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
   const closeAddPlan = useCallback(() => setIsAddPlanVisible(false), []);
   const closeImport = useCallback(() => setIsImportVisible(false), []);
-  const closeReview = useCallback(() => setReviewBatchId(null), []);
 
   const actions = useMemo<AddMenuAction[]>(
     () => [
@@ -32,8 +30,5 @@ export function useAddMenuViewModel() {
     closeAddPlan,
     isImportVisible,
     closeImport,
-    reviewBatchId,
-    openReview: setReviewBatchId,
-    closeReview,
   };
 }

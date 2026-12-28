@@ -1,6 +1,6 @@
 import { formatCurrencyCents } from '@/shared/lib/format-currency';
 import { PERCENT_FACTOR } from '@/shared/lib/percent';
-import { formatTimestampToBrazilian } from '@/shared/lib/form-utils';
+import { formatIsoDateToBrazilian } from '@/shared/lib/form-utils';
 import type { ReconciliationSuggestion } from '@/features/reconciliation/contract';
 
 export type ReconciliationSuggestionView = {
@@ -22,7 +22,7 @@ export function formatReconciliationSuggestion(
     plannedEntryId: suggestion.plannedEntryId,
     transactionDescription: suggestion.transactionDescription,
     transactionAmount: formatCurrencyCents(suggestion.transactionAmountCents),
-    transactionDate: formatTimestampToBrazilian(suggestion.transactionPostedAt),
+    transactionDate: formatIsoDateToBrazilian(suggestion.transactionPostedAt),
     plannedEntryTitle: suggestion.plannedEntryTitle,
     plannedEntryAmount: formatCurrencyCents(suggestion.plannedEntryAmountCents),
     scoreLabel: `${Math.round(suggestion.score * PERCENT_FACTOR)}% de confiança`,

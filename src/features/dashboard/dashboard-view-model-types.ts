@@ -37,7 +37,6 @@ export interface DashboardViewModel {
   handleSelectSearchCategory: (categoryId: string) => void;
   isAddPlanVisible: boolean;
   isStatementImportVisible: boolean;
-  categoryReviewBatchId: string | null;
   monthKey: string;
   isCurrentMonth: boolean;
   isMonthClosed: boolean;
@@ -55,7 +54,5 @@ export interface DashboardViewModel {
   handleCloseAddPlan: () => void;
   handleOpenStatementImport: () => void;
   handleCloseStatementImport: () => void;
-  handleOpenCategoryReview: (batchId: string) => void;
-  handleCloseCategoryReview: () => void;
   handleCloseMonth: () => void;
 }

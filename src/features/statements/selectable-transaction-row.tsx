@@ -5,8 +5,8 @@ import { Button } from '@/shared/ui/core/button';
 import { Icon } from '@/shared/ui/core/icon';
 import { GgastosColors, GgastosRadius, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
 import { formatCurrencyCents } from '@/shared/lib/format-currency';
-import { formatTimestampToBrazilian } from '@/shared/lib/form-utils';
-import type { UncategorizedTransaction } from '@/features/statements/use-uncategorized-transactions';
+import { formatIsoDateToBrazilian } from '@/shared/lib/form-utils';
+import { transactionTitle, type UncategorizedTransaction } from '@/features/statements/uncategorized-transaction';
 
 // Fixed geometry lets the pending list use getItemLayout.
 export const TRANSACTION_ROW_HEIGHT = 76;
@@ -41,7 +41,7 @@ function SelectableTransactionRowComponent({
     <Pressable
       accessibilityRole={isSelectionMode ? 'checkbox' : undefined}
       accessibilityState={isSelectionMode ? { checked: isSelected } : undefined}
-      accessibilityLabel={isSelectionMode ? `${transaction.description}, ${amount}` : undefined}
+      accessibilityLabel={isSelectionMode ? `${transactionTitle(transaction)}, ${amount}` : undefined}
       disabled={!isSelectionMode}
       onPress={handleToggle}
       style={[styles.card, isSelected && styles.cardSelected]}
@@ -54,9 +54,9 @@ function SelectableTransactionRowComponent({
         />
       ) : null}
       <View style={styles.content}>
-        <Text numberOfLines={1} style={styles.title}>{transaction.description}</Text>
+        <Text numberOfLines={1} style={styles.title}>{transactionTitle(transaction)}</Text>
         <Text numberOfLines={1} style={styles.meta}>
-          {formatTimestampToBrazilian(transaction.postedAt)} ·{' '}
+          {formatIsoDateToBrazilian(transaction.postedAt)} ·{' '}
           {transaction.direction === 'CREDIT' ? `Crédito ${amount}` : amount}
         </Text>
       </View>

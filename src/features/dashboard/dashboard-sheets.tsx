@@ -3,7 +3,6 @@ import type { DashboardViewModel } from '@/features/dashboard/dashboard-view-mod
 import { AddPlanSheet } from '@/features/planned-entries';
 import { MonthSearchSheet } from '@/features/search';
 import { StatementImportSheet } from '@/features/statements';
-import { UncategorizedTransactionReviewSheet } from '@/features/statements';
 import { WalletBalanceSheet } from '@/features/wallet';
 
 type DashboardSheetsProps = { viewModel: DashboardViewModel };
@@ -42,17 +41,7 @@ export function DashboardSheets({ viewModel: vm }: DashboardSheetsProps) {
         onDone={vm.handleWalletSheetDone}
       />
 
-      <StatementImportSheet
-        visible={vm.isStatementImportVisible}
-        onClose={vm.handleCloseStatementImport}
-        onReviewUncategorized={vm.handleOpenCategoryReview}
-      />
-
-      <UncategorizedTransactionReviewSheet
-        batchId={vm.categoryReviewBatchId}
-        visible={vm.categoryReviewBatchId !== null}
-        onClose={vm.handleCloseCategoryReview}
-      />
+      <StatementImportSheet visible={vm.isStatementImportVisible} onClose={vm.handleCloseStatementImport} />
     </>
   );
 }

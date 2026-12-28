@@ -1,74 +1,66 @@
-import { ScrollView, StyleSheet } from 'react-native';
+import { useMemo, useState } from 'react';
 
-import { Button } from '@/shared/ui/core/button';
-import { Icon } from '@/shared/ui/core/icon';
+import keepCategorizingIllustration from '@/assets/illustrations/keep-categorizing.png';
+import { PromptSheet } from '@/shared/ui/cards/prompt-sheet';
 import { SheetModal } from '@/shared/ui/core/sheet-modal';
-import { GgastosSpacing } from '@/shared/theme/ggastos-theme';
-import { PaymentStatusField } from '@/features/statements/payment-status-field';
-import { StatementFileField } from '@/features/statements/statement-file-field';
-import { StatementImportResult } from '@/features/statements/statement-import-result';
+import { CategorizeSkeleton } from '@/features/statements/categorize-skeleton';
+import { CategorizeStep } from '@/features/statements/categorize-step';
+import { summarizeImports } from '@/features/statements/statement-import-summary';
+import { StatementUploadStep } from '@/features/statements/statement-upload-step';
 import { useStatementImportViewModel } from '@/features/statements/use-statement-import-view-model';
 
-type StatementImportSheetProps = {
-  visible: boolean;
-  onClose: () => void;
-  onReviewUncategorized: (batchId: string) => void;
-};
+// The drawing has empty space above it, which the design cuts off.
+const ILLUSTRATION_TOP_CROP = 0.17;
 
-export function StatementImportSheet({ visible, onClose, onReviewUncategorized }: StatementImportSheetProps) {
+type StatementImportSheetProps = { visible: boolean; onClose: () => void };
+
+// The whole import in one sheet: choose the files, wait for the import, categorize what is new.
+export function StatementImportSheet({ visible, onClose }: StatementImportSheetProps) {
   const viewModel = useStatementImportViewModel();
+  const [pendingCount, setPendingCount] = useState(0);
+  const [isConfirmingExit, setIsConfirmingExit] = useState(false);
+  const { files, phase } = viewModel;
+  const results = useMemo(() => files.flatMap((file) => (file.result ? [file.result] : [])), [files]);
+  const batchIds = useMemo(() => results.map((result) => result.batchId), [results]);
 
-  function handleClose() {
+  function handleExit() {
+    setIsConfirmingExit(false);
+    setPendingCount(0);
     viewModel.reset();
     onClose();
   }
 
+  function handleClose() {
+    if (phase === 'CATEGORIZE' && pendingCount > 0) {
+      setIsConfirmingExit(true);
+      return;
+    }
+    handleExit();
+  }
+
   return (
     <SheetModal visible={visible} title="Importar fatura" onClose={handleClose}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <PaymentStatusField value={viewModel.paymentChoice} onChange={viewModel.setPaymentChoice} />
-
-        <StatementFileField
-          fileName={viewModel.selectedFileName}
-          isBusy={viewModel.isPickingFile || viewModel.isSubmitting}
-          onPick={viewModel.handlePickFile}
-          onClear={viewModel.clearSelectedFile}
+      {phase === 'UPLOAD' ? <StatementUploadStep viewModel={viewModel} /> : null}
+      {phase === 'SYNCING' ? <CategorizeSkeleton /> : null}
+      {phase === 'CATEGORIZE' ? (
+        <CategorizeStep
+          batchIds={batchIds}
+          importSummary={summarizeImports(results)}
+          onPendingCountChange={setPendingCount}
+          onFinish={handleExit}
         />
-
-        <StatementImportResult
-          errorMessage={viewModel.errorMessage}
-          successMessage={viewModel.successMessage}
-          paymentStatusMessage={viewModel.paymentStatusMessage}
-          summary={viewModel.importSummary}
-        />
-
-        {viewModel.importBatchId ? (
-          <Button
-            fullWidth
-            variant="secondary"
-            icon={<Icon name="tags" size={18} />}
-            onPress={() => onReviewUncategorized(viewModel.importBatchId as string)}
-          >
-            Revisar categorias
-          </Button>
-        ) : null}
-
-        <Button
-          fullWidth
-          disabled={!viewModel.canSubmit}
-          icon={<Icon name="upload" size={18} />}
-          onPress={viewModel.handleSubmit}
-        >
-          {viewModel.isSubmitting ? 'Importando...' : 'Importar fatura'}
-        </Button>
-      </ScrollView>
+      ) : null}
+      <PromptSheet
+        visible={isConfirmingExit}
+        illustration={keepCategorizingIllustration}
+        illustrationTopCrop={ILLUSTRATION_TOP_CROP}
+        title="Quer realmente sair?"
+        message="Categorizar ajuda a organizar e acompanhar melhor seus gastos. Mas não se preocupe, você pode fazer isso depois."
+        actionLabel="Continuar categorizando"
+        onAction={() => setIsConfirmingExit(false)}
+        secondaryAction={{ label: 'Sair e terminar depois', onPress: handleExit }}
+        onClose={() => setIsConfirmingExit(false)}
+      />
     </SheetModal>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    padding: GgastosSpacing.space5,
-    gap: GgastosSpacing.space5,
-  },
-});

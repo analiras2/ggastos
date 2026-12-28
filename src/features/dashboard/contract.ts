@@ -71,6 +71,8 @@ export const categoryDetailsSchema = z.object({
   importedTransactions: z.array(
     z.object({
       id: z.string().uuid(),
+      // Title given by the user; the description stays as the bank wrote it.
+      customTitle: z.string().nullable().default(null),
       description: z.string(),
       amountCents: centsSchema,
       postedAt: z.string(),

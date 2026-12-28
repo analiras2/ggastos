@@ -1,63 +1,14 @@
-import type { PaymentChoice } from '@/features/statements/payment-status-labels';
-import type {
-  ImportCardStatementResult,
-  StatementBank,
-} from '@/features/statements/use-import-card-statement';
+import { countLabel } from '@/shared/lib/counts';
+import type { ImportCardStatementResult } from '@/features/statements/use-import-card-statement';
 
-export type ImportSummaryRow = {
-  label: string;
-  value: string;
-};
+type ImportCounters = Pick<ImportCardStatementResult, 'rowsImported' | 'rowsDuplicated'>;
 
-export interface StatementImportViewModel {
-  paymentChoice: PaymentChoice;
-  setPaymentChoice: (choice: string) => void;
-  paymentStatusMessage: string | null;
-  selectedFileName: string | null;
-  importBatchId: string | null;
-  errorMessage: string | null;
-  successMessage: string | null;
-  importSummary: ImportSummaryRow[];
-  isPickingFile: boolean;
-  isSubmitting: boolean;
-  canSubmit: boolean;
-  handlePickFile: () => Promise<void>;
-  clearSelectedFile: () => void;
-  handleSubmit: () => Promise<void>;
-  reset: () => void;
-}
-
-export function isStatementBank(value: string): value is StatementBank {
-  return value === 'NUBANK' || value === 'BRADESCO' || value === 'MERCADO_PAGO';
-}
-
-const BANK_NAMES: Record<StatementBank, string> = {
-  NUBANK: 'Nubank',
-  BRADESCO: 'Bradesco',
-  MERCADO_PAGO: 'Mercado Pago',
-};
-
-function formatBankName(bank: StatementBank): string {
-  return BANK_NAMES[bank];
-}
-
-export function buildImportSummary(result: ImportCardStatementResult | null): ImportSummaryRow[] {
-  if (!result) {
-    return [];
-  }
-
-  return [
-    { label: 'Lidas', value: String(result.rowsRead) },
-    { label: 'Importadas', value: String(result.rowsImported) },
-    { label: 'Duplicadas', value: String(result.rowsDuplicated) },
-    { label: 'Ignoradas', value: String(result.rowsSkipped) },
-    { label: 'Falhas', value: String(result.rowsFailed) },
-    { label: 'Matches', value: String(result.matchesCreated) },
-  ];
-}
-
-export function buildSuccessMessage(result: ImportCardStatementResult | null): string | null {
-  return result
-    ? `${formatBankName(result.bank)} importado. ${result.rowsImported} novas linhas e ${result.rowsDuplicated} duplicadas.`
-    : null;
+// One line about every file of an import: "2 faturas importadas: 14 lançamentos novos e 3 já existentes."
+export function summarizeImports(results: readonly ImportCounters[]): string {
+  const imported = results.reduce((total, result) => total + result.rowsImported, 0);
+  const duplicated = results.reduce((total, result) => total + result.rowsDuplicated, 0);
+  const files = countLabel(results.length, 'fatura importada', 'faturas importadas');
+  const entries = countLabel(imported, 'lançamento novo', 'lançamentos novos');
+  const repeated = duplicated > 0 ? ` e ${countLabel(duplicated, 'já existente', 'já existentes')}` : '';
+  return `${files}: ${entries}${repeated}.`;
 }

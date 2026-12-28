@@ -15,7 +15,7 @@ import {
   getTransactionRowLayout,
 } from '@/features/statements';
 import { SELECTION_BAR_CLEARANCE, SelectionActionBar } from '@/features/statements';
-import { UncategorizedTransactionReviewSheet } from '@/features/statements';
+import { CategorizeTransactionSheet } from '@/features/statements';
 import type { UncategorizedTransaction } from '@/features/statements';
 
 const LIST_BOTTOM_PADDING = FLOATING_NAV_CONTENT_CLEARANCE;
@@ -116,12 +116,12 @@ export function PendingScreen() {
         onClose={viewModel.closeBulkSheet}
       />
 
-      <UncategorizedTransactionReviewSheet
-        transactionId={viewModel.selectedTransactionId}
-        visible={viewModel.isCategoryReviewVisible}
-        onClose={viewModel.handleCloseCategoryReview}
-        onSaved={viewModel.handleCloseCategoryReview}
-      />
+      {viewModel.selectedTransaction ? (
+        <CategorizeTransactionSheet
+          transaction={viewModel.selectedTransaction}
+          onClose={viewModel.handleCloseCategoryReview}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

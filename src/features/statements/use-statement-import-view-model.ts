@@ -1,133 +1,120 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
-import { pickFile } from '@/shared/lib/pick-file';
-import {
-  describePaymentStatus,
-  isPaymentChoice,
-  type PaymentChoice,
-  toRequestedStatus,
-} from '@/features/statements/payment-status-labels';
-import {
-  STATEMENT_MIME_TYPES,
-  readPickedFile,
-  readStatementContents,
-  validateStatementFile,
-  type SelectedStatementFile,
-} from '@/features/statements/statement-file';
-import {
-  buildImportSummary,
-  buildSuccessMessage,
-  type StatementImportViewModel,
-} from '@/features/statements/statement-import-summary';
+import { errorMessageOf } from '@/shared/lib/error-message';
+import { pickFiles } from '@/shared/lib/pick-file';
+import { loadStatementContents, STATEMENT_MIME_TYPES } from '@/features/statements/statement-file';
+import { acceptPickedFiles, canContinue, patchFile, type QueuedFile } from '@/features/statements/statement-import-queue';
 import {
   getFormattedImportCardStatementError,
-  type ImportCardStatementResult,
   useImportCardStatement,
 } from '@/features/statements/use-import-card-statement';
-import { errorMessageOf } from '@/shared/lib/error-message';
 
-export function useStatementImportViewModel(onSuccess?: () => void): StatementImportViewModel {
-  const importMutation = useImportCardStatement();
-  const [paymentChoice, setPaymentChoiceState] = useState<PaymentChoice>('AUTO');
-  const [selectedFile, setSelectedFile] = useState<SelectedStatementFile | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [lastResult, setLastResult] = useState<ImportCardStatementResult | null>(null);
-  const [isPickingFile, setIsPickingFile] = useState(false);
+export type ImportPhase = 'UPLOAD' | 'SYNCING' | 'CATEGORIZE';
 
-  const setPaymentChoice = useCallback((choice: string) => {
-    if (isPaymentChoice(choice)) {
-      setPaymentChoiceState(choice);
-    }
-  }, []);
+export interface StatementImportViewModel {
+  phase: ImportPhase;
+  files: QueuedFile[];
+  notice: string | null;
+  canContinue: boolean;
+  handlePickFiles: () => Promise<void>;
+  handleRemoveFile: (id: string) => void;
+  handleContinue: () => Promise<void>;
+  reset: () => void;
+}
 
-  const clearSelectedFile = useCallback(() => {
-    setSelectedFile(null);
-    setLastResult(null);
-    setErrorMessage(null);
+function toQueuedFile(file: File): QueuedFile {
+  return {
+    id: crypto.randomUUID(),
+    name: file.name,
+    size: file.size,
+    status: 'READING',
+    contents: null,
+    errorMessage: null,
+    result: null,
+  };
+}
+
+export function useStatementImportViewModel(): StatementImportViewModel {
+  const { mutateAsync: importStatement } = useImportCardStatement();
+  const [phase, setPhase] = useState<ImportPhase>('UPLOAD');
+  const [files, setFiles] = useState<QueuedFile[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  // Closing the sheet starts a new session, so an import still running stops after its current file.
+  const sessionRef = useRef(0);
+
+  const patch = useCallback((id: string, changes: Partial<QueuedFile>) => {
+    setFiles((current) => patchFile(current, id, changes));
   }, []);
 
   const reset = useCallback(() => {
-    setPaymentChoiceState('AUTO');
-    setSelectedFile(null);
-    setErrorMessage(null);
-    setLastResult(null);
+    sessionRef.current += 1;
+    setPhase('UPLOAD');
+    setFiles([]);
+    setNotice(null);
   }, []);
 
-  const handlePickFile = useCallback(async () => {
-    setErrorMessage(null);
-    setLastResult(null);
-    setIsPickingFile(true);
-
-    try {
-      const pickedFile = await pickFile(STATEMENT_MIME_TYPES);
-      if (!pickedFile) {
-        return;
-      }
-
-      const file = await readPickedFile(pickedFile);
-      const problem = validateStatementFile(file);
-      if (problem) {
-        setErrorMessage(problem);
-        return;
-      }
-
-      setSelectedFile(file);
-    } catch (error) {
-      setErrorMessage(errorMessageOf(error, 'Não foi possível ler o arquivo.'));
-    } finally {
-      setIsPickingFile(false);
-    }
-  }, []);
-
-  const handleSubmit = useCallback(async () => {
-    setErrorMessage(null);
-    setLastResult(null);
-
-    if (!selectedFile) {
-      setErrorMessage('Selecione um arquivo para importar.');
+  const handlePickFiles = useCallback(async () => {
+    const session = sessionRef.current;
+    const picked = await pickFiles(STATEMENT_MIME_TYPES);
+    if (picked.length === 0 || sessionRef.current !== session) {
       return;
     }
 
-    try {
-      const contents = await readStatementContents(selectedFile);
-      if (!contents.trim()) {
-        setErrorMessage('Não encontrei texto nesse arquivo. Se for um PDF escaneado, baixe a fatura direto do app do banco.');
+    const { accepted, notice: pickNotice } = acceptPickedFiles(files, picked);
+    const entries = accepted.map((file) => ({ file, queued: toQueuedFile(file) }));
+    setNotice(pickNotice);
+    setFiles((current) => [...current, ...entries.map((entry) => entry.queued)]);
+
+    await Promise.all(
+      entries.map(async ({ file, queued }) => {
+        try {
+          patch(queued.id, { status: 'READY', contents: await loadStatementContents(file) });
+        } catch (error) {
+          patch(queued.id, { status: 'INVALID', errorMessage: errorMessageOf(error, 'Não foi possível ler o arquivo.') });
+        }
+      })
+    );
+  }, [files, patch]);
+
+  const handleRemoveFile = useCallback((id: string) => {
+    setNotice(null);
+    setFiles((current) => current.filter((file) => file.id !== id));
+  }, []);
+
+  // One file at a time: the installments planned by a statement must exist before the next one is matched.
+  const handleContinue = useCallback(async () => {
+    const session = sessionRef.current;
+    let hasFailure = false;
+    setNotice(null);
+    setPhase('SYNCING');
+
+    for (const { id, name, contents, status } of files) {
+      if (status === 'IMPORTED' || contents === null) {
+        continue;
+      }
+      try {
+        const result = await importStatement({ fileName: name, contents });
+        patch(id, { status: 'IMPORTED', errorMessage: null, result });
+      } catch (error) {
+        hasFailure = true;
+        patch(id, { status: 'FAILED', errorMessage: getFormattedImportCardStatementError(error) });
+      }
+      if (sessionRef.current !== session) {
         return;
       }
-
-      const result = await importMutation.mutateAsync({
-        fileName: selectedFile.name,
-        contents,
-        paymentStatus: toRequestedStatus(paymentChoice),
-      });
-      setLastResult(result);
-      onSuccess?.();
-    } catch (error) {
-      setErrorMessage(getFormattedImportCardStatementError(error));
     }
-  }, [importMutation, onSuccess, paymentChoice, selectedFile]);
 
-  const importSummary = useMemo(() => buildImportSummary(lastResult), [lastResult]);
-  const successMessage = buildSuccessMessage(lastResult);
-  const paymentStatusMessage = lastResult
-    ? describePaymentStatus(lastResult.paymentStatus, lastResult.paymentStatusSource)
-    : null;
+    setPhase(hasFailure ? 'UPLOAD' : 'CATEGORIZE');
+  }, [files, importStatement, patch]);
 
   return {
-    paymentChoice,
-    setPaymentChoice,
-    paymentStatusMessage,
-    selectedFileName: selectedFile?.name ?? null,
-    importBatchId: lastResult?.batchId ?? null,
-    errorMessage,
-    successMessage,
-    importSummary,
-    isPickingFile,
-    isSubmitting: importMutation.isPending,
-    canSubmit: selectedFile !== null && !importMutation.isPending && !isPickingFile,
-    handlePickFile,
-    clearSelectedFile,
-    handleSubmit,
+    phase,
+    files,
+    notice,
+    canContinue: canContinue(files),
+    handlePickFiles,
+    handleRemoveFile,
+    handleContinue,
     reset,
   };
 }

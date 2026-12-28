@@ -1,48 +1,41 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
-import type { TransactionDirection } from '@/features/statements/selection-state';
-import { saveCategoryRule } from '@/features/statements/save-category-rule';
+import { invalidateMonthData } from '@/shared/lib/query/invalidate-month-data';
 import { requireSupabase } from '@/shared/lib/supabase/require-supabase';
-
-export type UncategorizedTransaction = {
-  id: string;
-  batchId: string;
-  description: string;
-  amountCents: number;
-  direction: TransactionDirection;
-  postedAt: string;
-};
+import { saveCategoryRule } from '@/features/statements/save-category-rule';
+import { isStatementBank } from '@/features/statements/statement-bank';
+import type { UncategorizedTransaction } from '@/features/statements/uncategorized-transaction';
 
 export type CategorizeTransactionInput = {
-  batchId: string;
   transactionId: string;
   description: string;
+  customTitle: string | null;
   categoryId: string;
   saveAsRule: boolean;
-  // Tags to store on the transaction; an empty list leaves the existing ones untouched.
+  // Replaces the stored tags, so an empty list clears them.
   tags: string[];
 };
 
 export const UNCATEGORIZED_TRANSACTIONS_ROOT_KEY = ['uncategorized-transactions'] as const;
 
-export const uncategorizedTransactionsKey = (batchId?: string | null) => [
+export const uncategorizedTransactionsKey = (batchIds?: readonly string[]) => [
   ...UNCATEGORIZED_TRANSACTIONS_ROOT_KEY,
-  batchId ?? 'all',
+  batchIds ? [...batchIds].sort().join(',') : 'all',
 ];
 
-async function listUncategorizedTransactions(batchId?: string | null): Promise<UncategorizedTransaction[]> {
-  const supabase = requireSupabase();
-
-  let query = supabase
+async function listUncategorizedTransactions(batchIds?: readonly string[]): Promise<UncategorizedTransaction[]> {
+  let query = requireSupabase()
     .from('imported_transactions')
-    .select('id,statement_import_batch_id,description,amount_cents,direction,posted_at')
+    .select(
+      'id,custom_title,description,amount_cents,direction,posted_at,competency_month,statement_source_bank,statement_installment_total,tags'
+    )
     .is('internal_category_id', null)
     .is('deleted_at', null)
     .eq('is_hidden_from_budget', false)
     .order('posted_at', { ascending: false });
 
-  if (batchId) {
-    query = query.eq('statement_import_batch_id', batchId);
+  if (batchIds) {
+    query = query.in('statement_import_batch_id', [...batchIds]);
   }
 
   const { data, error } = await query;
@@ -53,22 +46,22 @@ async function listUncategorizedTransactions(batchId?: string | null): Promise<U
 
   return (data ?? []).map((row) => ({
     id: row.id as string,
-    batchId: row.statement_import_batch_id as string,
+    customTitle: row.custom_title as string | null,
     description: row.description as string,
     amountCents: row.amount_cents as number,
     direction: row.direction === 'CREDIT' ? 'CREDIT' : 'DEBIT',
     postedAt: row.posted_at as string,
+    competencyMonth: row.competency_month as string,
+    bank: isStatementBank(row.statement_source_bank) ? row.statement_source_bank : null,
+    installmentTotal: row.statement_installment_total as number | null,
+    tags: (row.tags as string[] | null) ?? [],
   }));
 }
 
 async function categorizeTransaction(input: CategorizeTransactionInput): Promise<void> {
-  const supabase = requireSupabase();
-
-  const { error } = await supabase
+  const { error } = await requireSupabase()
     .from('imported_transactions')
-    .update(input.tags.length > 0
-      ? { internal_category_id: input.categoryId, tags: input.tags }
-      : { internal_category_id: input.categoryId })
+    .update({ internal_category_id: input.categoryId, custom_title: input.customTitle, tags: input.tags })
     .eq('id', input.transactionId);
 
   if (error) {
@@ -80,13 +73,13 @@ async function categorizeTransaction(input: CategorizeTransactionInput): Promise
   }
 }
 
+// The items of the given imports that still need a category, or of every import without `batchIds`.
 export function useUncategorizedTransactions(
-  batchId?: string | null
+  batchIds?: readonly string[]
 ): UseQueryResult<UncategorizedTransaction[], Error> {
   return useQuery({
-    queryKey: uncategorizedTransactionsKey(batchId),
-    queryFn: () => listUncategorizedTransactions(batchId),
-    enabled: batchId !== null,
+    queryKey: uncategorizedTransactionsKey(batchIds),
+    queryFn: () => listUncategorizedTransactions(batchIds),
   });
 }
 
@@ -95,12 +88,10 @@ export function useCategorizeTransaction() {
 
   return useMutation({
     mutationFn: categorizeTransaction,
-    onSuccess: async (_, input) => {
+    onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: uncategorizedTransactionsKey(input.batchId) }),
-        queryClient.invalidateQueries({ queryKey: uncategorizedTransactionsKey() }),
-        queryClient.invalidateQueries({ queryKey: ['month-dashboard'] }),
-        queryClient.invalidateQueries({ queryKey: ['annual-summary'] }),
+        invalidateMonthData(queryClient),
+        queryClient.invalidateQueries({ queryKey: UNCATEGORIZED_TRANSACTIONS_ROOT_KEY }),
       ]);
     },
   });

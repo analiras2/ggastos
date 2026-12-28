@@ -32,7 +32,7 @@ async function fetchMonthSearchItems(month: string): Promise<MonthSearchItem[]> 
       .neq('status', 'CANCELLED'),
     supabase
       .from('imported_transactions')
-      .select('id,description,merchant_name,amount_cents,posted_at,internal_category_id,impact_type,payment_method,tags')
+      .select('id,custom_title,description,merchant_name,amount_cents,posted_at,internal_category_id,impact_type,payment_method,tags')
       .eq('competency_month', month)
       .is('deleted_at', null),
   ]);
@@ -60,7 +60,7 @@ async function fetchMonthSearchItems(month: string): Promise<MonthSearchItem[]> 
   const realized = (transactionsResult.data ?? []).map((row): MonthSearchItem => ({
     id: row.id,
     source: 'REALIZED',
-    title: row.merchant_name ?? row.description,
+    title: row.custom_title ?? row.merchant_name ?? row.description,
     categoryId: row.internal_category_id,
     impactType: row.impact_type,
     amountCents: row.amount_cents,

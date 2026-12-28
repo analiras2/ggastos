@@ -19,6 +19,16 @@ export const GgastosColors = {
   lineSofter: '#E9E9E9',
 
   selection: '#FF2D55',
+  link: '#0088FF',
+  progress: '#007AFF',
+  progressTrack: 'rgba(120, 120, 128, 0.16)',
+  controlSoft: '#EDEDED',
+  fieldDisabled: '#D9D9D9',
+  skeleton: '#D1D1D6',
+
+  bankNubank: '#AF52DE',
+  bankBradesco: '#FF3B30',
+  bankMercadoPago: '#32ADE6',
 
   brandPrimary: '#000000',
   brandPrimaryDark: '#000000',

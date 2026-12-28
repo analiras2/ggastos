@@ -4,7 +4,6 @@ import {
   centsFromMaskedInput,
   formatDateToIso,
   formatIsoDateToBrazilian,
-  formatTimestampToBrazilian,
   installmentAmountCents,
   installmentCountFromInput,
   monthKeyFromIsoDate,
@@ -46,8 +45,8 @@ describe('date helpers', () => {
   });
 });
 
-describe('formatTimestampToBrazilian', () => {
-  it('formats a local timestamp as DD/MM/YYYY', () => {
-    expect(formatTimestampToBrazilian(new Date(2026, 0, 5, 12).toISOString())).toBe('05/01/2026');
+describe('formatIsoDateToBrazilian with a timestamp', () => {
+  it('keeps the day of a statement item whatever the time zone', () => {
+    expect(formatIsoDateToBrazilian('2026-02-24T00:00:00+00:00')).toBe('24/02/2026');
   });
 });

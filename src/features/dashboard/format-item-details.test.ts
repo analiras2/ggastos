@@ -5,6 +5,7 @@ import { plannedDetailLines, transactionDetailLines } from '@/features/dashboard
 
 const transaction: CategoryDetails['importedTransactions'][number] = {
   id: '00000000-0000-4000-8000-000000000001',
+  customTitle: null,
   description: 'AMAZONMKTPLC*REIPETCOM 1/5',
   amountCents: 8640,
   postedAt: '2026-08-31T12:00:00Z',
@@ -61,5 +62,10 @@ describe('item details', () => {
 
     expect(lines).toContainEqual({ label: 'Situação', value: 'Realizado' });
     expect(lines).toContainEqual({ label: 'Observação', value: 'pago adiantado' });
+  });
+
+  it('shows the bank description when the user gave the item another title', () => {
+    const lines = transactionDetailLines({ ...transaction, customTitle: 'Presente', descriptionRaw: null }, 'Compras');
+    expect(lines).toContainEqual({ label: 'Descrição original', value: transaction.description });
   });
 });

@@ -4,9 +4,9 @@ import type { CategoryDetails } from '@/features/dashboard/contract';
 import { UNCATEGORIZED_CATEGORY_ID } from '@/features/dashboard/uncategorized';
 import { buildEditablePlannedEntry } from '@/features/planned-entries';
 import { paymentMethodLabel } from '@/shared/lib/payment-method-label';
-import { formatIsoDateToBrazilian, formatTimestampToBrazilian } from '@/shared/lib/form-utils';
+import { formatIsoDateToBrazilian } from '@/shared/lib/form-utils';
 import type { PlanningStatus } from '@/shared/contracts/finance';
-import { plannedDetailLines, transactionDetailLines } from '@/features/dashboard/format-item-details';
+import { plannedDetailLines, transactionDetailLines, transactionTitle } from '@/features/dashboard/format-item-details';
 import type { CategoryDetailsView } from '@/features/dashboard/category-details-view';
 import type { ItemRemoval } from '@/shared/lib/item-removal';
 
@@ -88,17 +88,17 @@ export function formatCategoryDetails(details: CategoryDetails): CategoryDetails
 
   const transactionItems = details.importedTransactions.map((transaction) => ({
     id: transaction.id,
-    title: transaction.merchantName ?? transaction.description,
+    title: transactionTitle(transaction),
     category: details.name,
     amount: formatCurrencyCents(transaction.amountCents),
     kind,
-    date: withPaymentMethod(formatTimestampToBrazilian(transaction.postedAt), transaction.paymentMethod),
+    date: withPaymentMethod(formatIsoDateToBrazilian(transaction.postedAt), transaction.paymentMethod),
     tags: transaction.tags,
     details: transactionDetailLines(transaction, details.name),
     editTarget: {
       source: 'IMPORTED' as const,
       id: transaction.id,
-      title: transaction.merchantName ?? transaction.description,
+      title: transactionTitle(transaction),
       categoryId: details.categoryId === UNCATEGORIZED_CATEGORY_ID ? null : details.categoryId,
       impactType: transaction.impactType,
       tags: transaction.tags,
