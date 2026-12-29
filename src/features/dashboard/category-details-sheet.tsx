@@ -2,6 +2,7 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryEditorModal } from '@/features/categories';
+import { CategoryAnalysisSheet } from '@/features/category-analysis';
 import { CategoryDetailsHeader } from '@/features/dashboard/category-details-header';
 import { CategoryEntrySection } from '@/features/dashboard/category-entry-section';
 import { CategoryEntrySheet } from '@/features/dashboard/category-entry-sheet';
@@ -28,7 +29,7 @@ export function CategoryDetailsSheet({ panel, monthKey, onSelectMonth, onClose }
       {category ? (
         <SafeAreaProvider>
           <SafeAreaView style={[styles.screen, { backgroundColor: category.color }]} edges={['top']}>
-            <CategoryDetailsHeader category={category} onEdit={panel.onEditCategory} onClose={onClose} />
+            <CategoryDetailsHeader category={category} onEdit={panel.onEditCategory} onOpenAnalysis={panel.onOpenAnalysis} onClose={onClose} />
             <ScrollView style={styles.body} contentContainerStyle={styles.content}>
               <MonthTitleHeader monthKey={monthKey} onSelectMonth={onSelectMonth} />
               {panel.isLoading ? <Text style={styles.status}>Carregando categoria...</Text> : null}
@@ -64,6 +65,9 @@ export function CategoryDetailsSheet({ panel, monthKey, onSelectMonth, onClose }
               Mounted on demand: on the web a modal mounted earlier would stay behind the entry's. */}
           {editTarget?.plannedEntry ? <AddPlanSheet visible entry={editTarget.plannedEntry} onClose={panel.onCloseEdit} /> : null}
           {editTarget && !editTarget.plannedEntry ? <EditItemSheet target={editTarget} onClose={panel.onCloseEdit} /> : null}
+          {panel.analysedCategory ? (
+            <CategoryAnalysisSheet category={panel.analysedCategory} monthKey={monthKey} onClose={panel.onCloseAnalysis} />
+          ) : null}
           <CategoryEditorModal editor={panel.categoryEditor} />
         </SafeAreaProvider>
       ) : null}

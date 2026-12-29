@@ -212,6 +212,18 @@ Estrutura:
 Tocar em um lançamento abre o detalhe dele: data do cadastro (ou da importação), situação com `Já paguei` /
 `Desfazer`, os dados que existirem e, no fim, `Excluir` e `Editar`. Campo sem valor não aparece.
 
+O ícone de gráfico abre a análise da categoria (não aparece em "Sem categoria"), com três abas:
+- `Total`: tudo até o mês selecionado; `Mês`: só ele; `Ano`: o ano inteiro dele;
+- total pago e saldo devedor (em `Mês` o saldo não aparece, a lista já o mostra);
+- linha dos últimos 6 meses, ou de até 4 anos, com o valor do ponto mais recente e o do pico;
+- comparação: o mês com a média dos anteriores; em `Total`, a média dos últimos 6 meses com a dos 6 antes deles;
+  o ano em curso com o mesmo período do ano anterior. Só contam meses a partir do primeiro com histórico;
+- anéis: na despesa, % das despesas e % das receitas; na receita, % das receitas e das despesas; no investimento,
+  % dos investimentos e das receitas. Sem base para comparar, aparece "—";
+- os 5 lançamentos que mais pesam; em `Mês`, os que mais se repetem, quando algum se repete. Parcelas contam juntas.
+
+Os números vêm da RPC `get_category_analysis`, com as mesmas regras do mês: conciliado conta uma vez, estorno desconta.
+
 ### 6. Revisão / conciliação
 Objetivo:
 - tratar o que veio do banco mas ainda não bate com o planejamento.

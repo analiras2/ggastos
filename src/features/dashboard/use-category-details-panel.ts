@@ -5,6 +5,7 @@ import type { CategoryBudget } from '@/features/dashboard/dashboard-data';
 import type { CategoryDetailsPanel, DetailsCategory } from '@/features/dashboard/dashboard-view-model-types';
 import { formatCategoryDetails } from '@/features/dashboard/format-category-details';
 import { useCategoryDetails } from '@/features/dashboard/use-category-details';
+import { useCategoryAnalysisPanel } from '@/features/dashboard/use-category-analysis-panel';
 import { useCategoryEntryActions } from '@/features/dashboard/use-category-entry-actions';
 import { IMPACT_TYPE_LABELS } from '@/shared/contracts/finance';
 
@@ -31,8 +32,11 @@ export function useCategoryDetailsPanel(monthKey: string) {
     color: storedCategory?.color ?? selectedCategory.color,
   };
 
+  const analysis = useCategoryAnalysisPanel(selectedCategory, category);
+
   const categoryDetails: CategoryDetailsPanel = {
     ...entryActions,
+    ...analysis,
     category,
     isLoading: detailsQuery.isLoading,
     isError: detailsQuery.isError,
@@ -44,10 +48,12 @@ export function useCategoryDetailsPanel(monthKey: string) {
   const handleOpenCategory = useCallback((nextCategory: CategoryBudget) => setSelectedCategory(nextCategory), []);
 
   const { onCloseEntry } = entryActions;
+  const { onCloseAnalysis } = analysis;
   const handleCloseCategoryDetails = useCallback(() => {
     onCloseEntry();
+    onCloseAnalysis();
     setSelectedCategory(null);
-  }, [onCloseEntry]);
+  }, [onCloseAnalysis, onCloseEntry]);
 
   return { categoryDetails, handleOpenCategory, handleCloseCategoryDetails };
 }

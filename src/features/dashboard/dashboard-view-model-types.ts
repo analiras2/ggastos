@@ -4,6 +4,7 @@ import type { UncategorizedSummary } from '@/features/dashboard/uncategorized';
 import type { CategoryDetailsView, CategoryEntryView } from '@/features/dashboard/category-details-view';
 import type { EditTarget } from '@/features/dashboard/format-item-details';
 import type { CategoryEditor } from '@/features/categories';
+import type { AnalysedCategory } from '@/features/category-analysis';
 
 export type BannerState = 'ok' | 'pending' | 'error';
 
@@ -18,6 +19,11 @@ export interface CategoryDetailsPanel {
   categoryEditor: CategoryEditor;
   // Left out for the default categories, which cannot be edited.
   onEditCategory?: () => void;
+  // Null while the analysis is closed.
+  analysedCategory: AnalysedCategory | null;
+  // Left out where there is nothing to analyse, such as the entries without a category.
+  onOpenAnalysis?: () => void;
+  onCloseAnalysis: () => void;
   selectedEntry: CategoryEntryView | null;
   editTarget: EditTarget | null;
   isEntryBusy: boolean;

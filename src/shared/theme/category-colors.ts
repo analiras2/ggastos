@@ -21,6 +21,8 @@ const INK_ON_LIGHT = '#000000';
 const INK_ON_DARK = '#FFFFFF';
 const LIGHT_BACKGROUND_BRIGHTNESS = 0.6;
 const PALE_ON_WHITE_BRIGHTNESS = 0.7;
+// About 12% opacity.
+const SOFT_ALPHA_HEX = '1F';
 const BYTE_MAX = 255;
 
 export function categoryColor(categoryId: string): string {
@@ -46,4 +48,9 @@ export function categoryIconColor(backgroundColor: string): string {
 // The category color itself on a white background, or black when it is too pale to read there.
 export function categoryColorOnWhite(color: string): string {
   return brightnessOf(color) > PALE_ON_WHITE_BRIGHTNESS ? INK_ON_LIGHT : color;
+}
+
+// "#RRGGBB" -> "#RRGGBBAA": a light tint for tracks and secondary bars.
+export function softCategoryColor(color: string): string {
+  return `${color}${SOFT_ALPHA_HEX}`;
 }
