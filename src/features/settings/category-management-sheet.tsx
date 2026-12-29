@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { GgastosColors, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
 import { SheetModal } from '@/shared/ui/core/sheet-modal';
-import { CategoryEditorModal } from '@/features/settings/category-editor-modal';
+import { CategoryEditorModal } from '@/features/categories';
 import { CategoryManagementRow } from '@/features/settings/category-management-row';
 import { useCategoryManagementViewModel } from '@/features/settings/use-category-management-view-model';
 
@@ -19,18 +19,18 @@ export function CategoryManagementSheet({ visible, onClose }: CategoryManagement
         {viewModel.isLoading ? <Text style={styles.status}>Carregando categorias...</Text> : null}
         {viewModel.errorMessage ? <Text style={styles.error}>{viewModel.errorMessage}</Text> : null}
         {activeCategories.map((category) => (
-          <CategoryManagementRow key={category.id} category={category} onPress={() => viewModel.openEditor(category)} />
+          <CategoryManagementRow key={category.id} category={category} onPress={() => viewModel.editor.openEditor(category)} />
         ))}
         {hiddenCategories.length > 0 ? (
           <>
             <Text style={styles.sectionTitle}>Ocultas</Text>
             {hiddenCategories.map((category) => (
-              <CategoryManagementRow key={category.id} category={category} onPress={() => viewModel.openEditor(category)} />
+              <CategoryManagementRow key={category.id} category={category} onPress={() => viewModel.editor.openEditor(category)} />
             ))}
           </>
         ) : null}
       </ScrollView>
-      <CategoryEditorModal viewModel={viewModel} />
+      <CategoryEditorModal editor={viewModel.editor} />
     </SheetModal>
   );
 }

@@ -4,6 +4,8 @@ import type { ImpactType } from '@/shared/contracts/finance';
 import { requireSupabase } from '@/shared/lib/supabase/require-supabase';
 import { categoryDetailsSchema, type CategoryDetails } from '@/features/dashboard/contract';
 import { fetchUncategorizedDetails } from '@/features/dashboard/fetch-uncategorized-details';
+import { IMPORTED_DETAIL_COLUMNS, importedDetailFromRow } from '@/features/dashboard/imported-detail-row';
+import { isShownByItsTransaction } from '@/features/dashboard/reconciled-entry';
 import { UNCATEGORIZED_CATEGORY_ID } from '@/features/dashboard/uncategorized';
 
 export const categoryDetailsKey = (month: string, categoryId: string, impactType: ImpactType) => [
@@ -28,7 +30,7 @@ async function fetchCategoryDetails(
     supabase
       .from('planned_entries')
       .select(
-        'id,title,amount_cents,status,due_date,installment_index,installment_total,manually_confirmed_at,payment_method,tags,note,source_batch_id,template_id'
+        'id,title,amount_cents,status,due_date,installment_index,installment_total,manually_confirmed_at,payment_method,tags,note,source_batch_id,template_id,created_at,reconciliation_matches(imported_transaction_id,status)'
       )
       .eq('month', month)
       .eq('category_id', categoryId)
@@ -37,13 +39,13 @@ async function fetchCategoryDetails(
       .order('created_at', { ascending: true }),
     supabase
       .from('imported_transactions')
-      .select(
-        'id,custom_title,description,amount_cents,posted_at,merchant_name,payment_method,tags,note,description_raw,statement_installment_index,statement_installment_total,statement_source_bank,impact_type'
-      )
+      .select(IMPORTED_DETAIL_COLUMNS)
       .eq('competency_month', month)
       .eq('internal_category_id', categoryId)
       .eq('impact_type', impactType)
       .is('deleted_at', null)
+      .eq('is_hidden_from_budget', false)
+      .eq('is_internal_transfer', false)
       .order('posted_at', { ascending: false }),
   ]);
 
@@ -57,13 +59,17 @@ async function fetchCategoryDetails(
     throw transactionsResult.error;
   }
 
+  const listedTransactionIds = new Set<string>((transactionsResult.data ?? []).map((row) => row.id));
+
   return categoryDetailsSchema.parse({
     month,
     categoryId,
     categoryCode: categoryResult.data.code,
     name: categoryResult.data.name,
     impactType,
-    plannedEntries: (plannedResult.data ?? []).map((row) => ({
+    plannedEntries: (plannedResult.data ?? [])
+      .filter((row) => !isShownByItsTransaction(row, listedTransactionIds))
+      .map((row) => ({
       id: row.id,
       title: row.title,
       amountCents: row.amount_cents,
@@ -77,23 +83,9 @@ async function fetchCategoryDetails(
       note: row.note,
       sourceBatchId: row.source_batch_id,
       templateId: row.template_id,
+      createdAt: row.created_at,
     })),
-    importedTransactions: (transactionsResult.data ?? []).map((row) => ({
-      id: row.id,
-      customTitle: row.custom_title,
-      description: row.description,
-      amountCents: row.amount_cents,
-      postedAt: row.posted_at,
-      merchantName: row.merchant_name,
-      paymentMethod: row.payment_method,
-      tags: row.tags ?? [],
-      note: row.note,
-      descriptionRaw: row.description_raw,
-      installmentIndex: row.statement_installment_index,
-      installmentTotal: row.statement_installment_total,
-      sourceBank: row.statement_source_bank,
-      impactType: row.impact_type,
-    })),
+    importedTransactions: (transactionsResult.data ?? []).map(importedDetailFromRow),
   });
 }
 

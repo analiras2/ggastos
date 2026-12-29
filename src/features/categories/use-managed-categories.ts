@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
+import { invalidateMonthData } from '@/shared/lib/query/invalidate-month-data';
 import { requireSupabase } from '@/shared/lib/supabase/require-supabase';
 import { CATEGORY_COLUMNS, categoryOptionFromRow, type CategoryOption } from '@/features/categories/category-row';
 import { categoriesKey, categoryNamesKey } from '@/features/categories/use-categories';
@@ -58,6 +59,8 @@ export function useUpdateCategory() {
         queryClient.invalidateQueries({ queryKey: categoriesKey }),
         queryClient.invalidateQueries({ queryKey: categoryNamesKey }),
         queryClient.invalidateQueries({ queryKey: managedCategoriesKey }),
+        // The month and the reports show the category's name.
+        invalidateMonthData(queryClient),
       ]);
     },
   });

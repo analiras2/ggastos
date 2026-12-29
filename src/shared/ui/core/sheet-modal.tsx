@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { GgastosColors, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
@@ -14,14 +14,14 @@ type SheetModalProps = {
   visible?: boolean;
   title: string;
   subtitle?: string;
-  subtitleColor?: string;
+  subtitleStyle?: StyleProp<TextStyle>;
   onClose: () => void;
   // The body: usually a ScrollView or a View, rendered below the header.
   children: ReactNode;
 };
 
 // Full-screen sheet that slides up: a header with the title and a close button, then the body.
-export function SheetModal({ visible = true, title, subtitle, subtitleColor, onClose, children }: SheetModalProps) {
+export function SheetModal({ visible = true, title, subtitle, subtitleStyle, onClose, children }: SheetModalProps) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaProvider>
@@ -30,7 +30,7 @@ export function SheetModal({ visible = true, title, subtitle, subtitleColor, onC
             <View style={styles.titleGroup}>
               <Text style={styles.title}>{title}</Text>
               {subtitle ? (
-                <Text style={[styles.subtitle, subtitleColor ? { color: subtitleColor } : null]} numberOfLines={1}>
+                <Text style={[styles.subtitle, subtitleStyle]} numberOfLines={1}>
                   {subtitle}
                 </Text>
               ) : null}

@@ -1,17 +1,32 @@
 import type { WalletSheetMode } from '@/features/wallet';
 import type { CategoryBudget, DashboardData } from '@/features/dashboard/dashboard-data';
 import type { UncategorizedSummary } from '@/features/dashboard/uncategorized';
-import type { CategoryDetailsView } from '@/features/dashboard/category-details-view';
+import type { CategoryDetailsView, CategoryEntryView } from '@/features/dashboard/category-details-view';
+import type { EditTarget } from '@/features/dashboard/format-item-details';
+import type { CategoryEditor } from '@/features/categories';
 
 export type BannerState = 'ok' | 'pending' | 'error';
 
+export type DetailsCategory = { name: string; typeLabel: string; icon: string; color: string };
+
 export interface CategoryDetailsPanel {
-  visible: boolean;
+  // Null while no category is open.
+  category: DetailsCategory | null;
   isLoading: boolean;
   isError: boolean;
   details: CategoryDetailsView | null;
-  togglingEntryId: string | null;
-  onToggleEntryStatus: (entryId: string, isUndo: boolean) => void;
+  categoryEditor: CategoryEditor;
+  // Left out for the default categories, which cannot be edited.
+  onEditCategory?: () => void;
+  selectedEntry: CategoryEntryView | null;
+  editTarget: EditTarget | null;
+  isEntryBusy: boolean;
+  onSelectEntry: (entryId: string) => void;
+  onChangeEntryStatus: (entryId: string, isUndo: boolean) => void;
+  onCloseEntry: () => void;
+  onEditEntry: () => void;
+  onCloseEdit: () => void;
+  onRemoveEntry: () => void;
 }
 
 export interface DashboardViewModel {

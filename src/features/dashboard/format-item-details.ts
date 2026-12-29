@@ -1,5 +1,6 @@
 import { paymentMethodLabel } from '@/shared/lib/payment-method-label';
-import { formatIsoDateToBrazilian } from '@/shared/lib/form-utils';
+import { formatCurrencyCents } from '@/shared/lib/format-currency';
+import { formatDateToBrazilian, formatIsoDateToBrazilian } from '@/shared/lib/form-utils';
 import type { ImpactType } from '@/shared/contracts/finance';
 import type { EditablePlannedEntry } from '@/features/planned-entries';
 import type { CategoryDetails } from '@/features/dashboard/contract';
@@ -27,14 +28,6 @@ export type EditTarget = {
 type PlannedEntry = CategoryDetails['plannedEntries'][number];
 type ImportedTransaction = CategoryDetails['importedTransactions'][number];
 
-const PLANNED_STATUS_LABELS: Record<PlannedEntry['status'], string> = {
-  PLANNED: 'Planejado',
-  PROJECTED: 'Planejado',
-  RECONCILED: 'Realizado',
-  CARRIED_OVER: 'Pendente de um mês anterior',
-  CANCELLED: 'Cancelado',
-};
-
 const BANK_LABELS: Record<string, string> = { BRADESCO: 'Bradesco', NUBANK: 'Nubank', MERCADO_PAGO: 'Mercado Pago' };
 
 function installmentText(index: number | null, total: number | null): string | null {
@@ -47,9 +40,17 @@ function toLines(candidates: [string, string | null | undefined][]): DetailLine[
     .map(([label, value]) => ({ label, value }));
 }
 
+// "05/11/2026 às 14:30", in the user's time zone.
+export function formatTimestamp(timestamp: string): string {
+  const date = new Date(timestamp);
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${formatDateToBrazilian(date)} às ${hours}:${minutes}`;
+}
+
 export function plannedDetailLines(entry: PlannedEntry, categoryName: string): DetailLine[] {
   return toLines([
-    ['Situação', PLANNED_STATUS_LABELS[entry.status]],
+    ['Valor', formatCurrencyCents(entry.amountCents)],
     ['Categoria', categoryName],
     ['Vencimento', entry.dueDate ? formatIsoDateToBrazilian(entry.dueDate) : null],
     ['Parcela', installmentText(entry.installmentIndex, entry.installmentTotal)],
@@ -72,6 +73,7 @@ function originalDescription(transaction: ImportedTransaction): string | null {
 
 export function transactionDetailLines(transaction: ImportedTransaction, categoryName: string): DetailLine[] {
   return toLines([
+    ['Valor', formatCurrencyCents(transaction.amountCents)],
     ['Categoria', categoryName],
     ['Data', formatIsoDateToBrazilian(transaction.postedAt)],
     ['Estabelecimento', transaction.merchantName],

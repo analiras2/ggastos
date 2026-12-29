@@ -1,44 +1,53 @@
 import { useCallback, useMemo, useState } from 'react';
 
+import { useCategoryEditor, useManagedCategories } from '@/features/categories';
 import type { CategoryBudget } from '@/features/dashboard/dashboard-data';
-import type { CategoryDetailsPanel } from '@/features/dashboard/dashboard-view-model-types';
+import type { CategoryDetailsPanel, DetailsCategory } from '@/features/dashboard/dashboard-view-model-types';
 import { formatCategoryDetails } from '@/features/dashboard/format-category-details';
 import { useCategoryDetails } from '@/features/dashboard/use-category-details';
-import { usePlannedEntryStatusToggle } from '@/features/dashboard/use-planned-entry-status-toggle';
+import { useCategoryEntryActions } from '@/features/dashboard/use-category-entry-actions';
+import { IMPACT_TYPE_LABELS } from '@/shared/contracts/finance';
 
-// The selected category and the details sheet that lists its entries for the month.
+// The selected category and the sheet that lists its entries for the month.
 export function useCategoryDetailsPanel(monthKey: string) {
   const [selectedCategory, setSelectedCategory] = useState<CategoryBudget | null>(null);
   const categoryId = selectedCategory?.categoryId ?? null;
   const detailsQuery = useCategoryDetails(monthKey, categoryId, selectedCategory?.impactType ?? null);
-  const { togglingEntryId, handleToggleStatus } = usePlannedEntryStatusToggle(monthKey, categoryId);
+  const managedCategoriesQuery = useManagedCategories();
+  const categoryEditor = useCategoryEditor();
 
-  const categoryDetails = useMemo<CategoryDetailsPanel>(
-    () => ({
-      visible: selectedCategory !== null,
-      isLoading: detailsQuery.isLoading,
-      isError: detailsQuery.isError,
-      details: detailsQuery.data ? formatCategoryDetails(detailsQuery.data) : null,
-      togglingEntryId,
-      onToggleEntryStatus: handleToggleStatus,
-    }),
-    [
-      selectedCategory,
-      detailsQuery.isLoading,
-      detailsQuery.isError,
-      detailsQuery.data,
-      togglingEntryId,
-      handleToggleStatus,
-    ]
+  const details = useMemo(
+    () => (detailsQuery.data ? formatCategoryDetails(detailsQuery.data, new Date()) : null),
+    [detailsQuery.data]
   );
+  const entryActions = useCategoryEntryActions(monthKey, categoryId, details);
 
-  const handleOpenCategory = useCallback((category: CategoryBudget) => {
-    setSelectedCategory(category);
-  }, []);
+  // The stored category wins over the row that was tapped, so an edit shows up right away.
+  const storedCategory = managedCategoriesQuery.data?.find((category) => category.id === categoryId) ?? null;
+  const category: DetailsCategory | null = selectedCategory && {
+    name: storedCategory?.name ?? selectedCategory.name,
+    typeLabel: IMPACT_TYPE_LABELS[selectedCategory.impactType],
+    icon: storedCategory?.icon ?? selectedCategory.icon,
+    color: storedCategory?.color ?? selectedCategory.color,
+  };
 
+  const categoryDetails: CategoryDetailsPanel = {
+    ...entryActions,
+    category,
+    isLoading: detailsQuery.isLoading,
+    isError: detailsQuery.isError,
+    details,
+    categoryEditor,
+    onEditCategory: storedCategory?.isPersonal ? () => categoryEditor.openEditor(storedCategory) : undefined,
+  };
+
+  const handleOpenCategory = useCallback((nextCategory: CategoryBudget) => setSelectedCategory(nextCategory), []);
+
+  const { onCloseEntry } = entryActions;
   const handleCloseCategoryDetails = useCallback(() => {
+    onCloseEntry();
     setSelectedCategory(null);
-  }, []);
+  }, [onCloseEntry]);
 
   return { categoryDetails, handleOpenCategory, handleCloseCategoryDetails };
 }

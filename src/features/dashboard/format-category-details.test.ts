@@ -28,6 +28,7 @@ const plannedEntry = (overrides: Partial<PlannedEntry>): PlannedEntry => ({
   note: null,
   sourceBatchId: null,
   templateId: null,
+  createdAt: '2026-11-01T12:00:00Z',
   ...overrides,
 });
 
@@ -36,7 +37,9 @@ const transaction = (overrides: Partial<ImportedTransaction>): ImportedTransacti
   customTitle: null,
   description: 'PAG*MERCADO',
   amountCents: 2500,
-  postedAt: '2026-11-03T12:00:00.000Z',
+  isInvoiceOpen: false,
+  postedAt: '2026-11-03T00:00:00.000Z',
+  createdAt: '2026-11-04T12:00:00Z',
   merchantName: null,
   paymentMethod: null,
   tags: [],
@@ -64,114 +67,124 @@ const details = (
   ...overrides,
 });
 
+const TODAY = new Date(2026, 10, 10);
+const format = (input: CategoryDetails) => formatCategoryDetails(input, TODAY);
+const firstItem = (input: CategoryDetails) => format(input).sections[0].items[0];
+
 describe('formatCategoryDetails', () => {
-  it('is empty only when there are no entries and no transactions', () => {
-    expect(formatCategoryDetails(details([])).isEmpty).toBe(true);
-    expect(formatCategoryDetails(details([plannedEntry({})])).isEmpty).toBe(false);
-    expect(formatCategoryDetails(details([], [transaction({})])).isEmpty).toBe(false);
+  it('has no sections when there is nothing in the month', () => {
+    expect(format(details([])).sections).toEqual([]);
   });
 
-  it('formats a planned entry and falls back to the category name when untitled', () => {
-    const view = formatCategoryDetails(details([plannedEntry({ title: null })]));
-
-    expect(view.plannedItems[0]).toMatchObject({
-      title: 'Moradia',
-      amount: formatCurrencyCents(150000),
-      kind: 'despesa',
-      status: 'PLANEJADO',
-    });
-  });
-
-  it('describes the competence by installment, by due date or as having none', () => {
-    const [installment, dated, undated] = formatCategoryDetails(
-      details([
-        plannedEntry({ installmentIndex: 2, installmentTotal: 6 }),
-        plannedEntry({ id: 'entry-2' }),
-        plannedEntry({ id: 'entry-3', dueDate: null }),
-      ])
-    ).plannedItems;
-
-    expect(installment.competence).toBe('Parcela 2/6');
-    expect(dated.competence).toBe('05/11/2026');
-    expect(undated.competence).toBe('Sem vencimento');
-  });
-
-  it('appends the payment method to the competence', () => {
-    const [item] = formatCategoryDetails(details([plannedEntry({ paymentMethod: 'PIX' })])).plannedItems;
-
-    expect(item.competence).toBe('05/11/2026 · Pix');
-  });
-
-  it('lets only planned, projected and carried over entries be confirmed', () => {
-    const items = formatCategoryDetails(
+  it('splits pending from settled, each with its total', () => {
+    const { sections } = format(
       details(
-        (['PLANNED', 'PROJECTED', 'CARRIED_OVER', 'RECONCILED', 'CANCELLED'] as const).map((status, index) =>
-          plannedEntry({ id: `entry-${index}`, status })
-        )
+        [
+          plannedEntry({ amountCents: 1000 }),
+          plannedEntry({ id: 'entry-2', amountCents: 2000, status: 'CARRIED_OVER' }),
+          plannedEntry({ id: 'entry-3', amountCents: 4000, status: 'RECONCILED', manuallyConfirmedAt: '2026-11-06T10:00:00Z' }),
+        ],
+        [transaction({ amountCents: 500 })]
       )
-    ).plannedItems;
+    );
 
-    expect(items.map((item) => item.isConfirmable)).toEqual([true, true, true, false, false]);
+    expect(sections.map((section) => [section.title, section.totalLabel, section.items.length])).toEqual([
+      ['Pendente', `Total pendente: ${formatCurrencyCents(3000)}`, 2],
+      ['Já pago', `Total pago: ${formatCurrencyCents(4500)}`, 2],
+    ]);
   });
 
-  it('lets only a manually confirmed entry be undone', () => {
-    const [manual, automatic] = formatCategoryDetails(
-      details([
-        plannedEntry({ status: 'RECONCILED', manuallyConfirmedAt: '2026-11-06T10:00:00Z' }),
-        plannedEntry({ id: 'entry-2', status: 'RECONCILED' }),
-      ])
-    ).plannedItems;
+  it('subtracts a refund from the total and names it', () => {
+    const [settled] = format(details([], [transaction({}), transaction({ id: 'tx-2', amountCents: -500 })])).sections;
 
-    expect(manual.isUndoable).toBe(true);
-    expect(automatic.isUndoable).toBe(false);
+    expect(settled.totalLabel).toBe(`Total pago: ${formatCurrencyCents(2000)}`);
+    expect(settled.items.map((item) => item.amountLabel)).toEqual(['Valor pago', 'Valor estornado']);
   });
 
-  describe('removal', () => {
-    const removalOf = (overrides: Partial<PlannedEntry>) =>
-      formatCategoryDetails(details([plannedEntry(overrides)])).plannedItems[0].editTarget.removal;
+  it('lists what is due first, then entries without a due date, and the latest payment first', () => {
+    const { sections } = format(
+      details(
+        [
+          plannedEntry({ id: 'undated', dueDate: null }),
+          plannedEntry({ id: 'later', dueDate: '2026-11-20' }),
+          plannedEntry({ id: 'sooner', dueDate: '2026-11-05' }),
+        ],
+        [transaction({ id: 'old' }), transaction({ id: 'new', postedAt: '2026-11-09T00:00:00Z' })]
+      )
+    );
 
-    it('deletes an entry that was typed in', () => {
-      expect(removalOf({})).toBe('DELETE');
-    });
+    expect(sections.map((section) => section.items.map((item) => item.id))).toEqual([
+      ['sooner', 'later', 'undated'],
+      ['new', 'old'],
+    ]);
+  });
 
-    it('cancels an entry that comes from a recurrence', () => {
-      expect(removalOf({ templateId: 'template-1' })).toBe('CANCEL');
-    });
+  it('uses the words of an income', () => {
+    const { sections } = format(
+      details([plannedEntry({}), plannedEntry({ id: 'entry-2', status: 'RECONCILED' })], [], { impactType: 'INCOME' })
+    );
 
-    it('does not remove an entry that comes from a statement', () => {
-      expect(removalOf({ sourceBatchId: 'batch-1' })).toBeNull();
+    expect(sections[0].items[0]).toMatchObject({
+      amountLabel: 'Valor a receber',
+      statusLabel: 'Pendente (5 dias de atraso)',
+      statusAction: { label: 'Já recebi', isUndo: false },
     });
+    expect(sections[1]).toMatchObject({ title: 'Já recebido', items: [{ statusLabel: 'Recebido' }] });
+  });
+
+  it('falls back to the category name when untitled', () => {
+    expect(firstItem(details([plannedEntry({ title: null })])).title).toBe('Moradia');
+  });
+
+  it('shows the due date with the installment, or that there is none', () => {
+    const labels = format(
+      details([plannedEntry({ installmentIndex: 2, installmentTotal: 6 }), plannedEntry({ id: 'entry-2', dueDate: null })])
+    ).sections[0].items.map((item) => item.dateLabel);
+
+    expect(labels).toEqual(['05/11/2026 · Parcela 2/6', 'Sem vencimento']);
+  });
+
+  it('dates an entry paid without a due date by the day it was confirmed', () => {
+    const entry = plannedEntry({ dueDate: null, status: 'RECONCILED', manuallyConfirmedAt: '2026-11-06T12:00:00Z' });
+    expect(firstItem(details([entry])).dateLabel).toBe('06/11/2026');
+  });
+
+  it('lets only an entry confirmed by hand be undone', () => {
+    const manual = plannedEntry({ status: 'RECONCILED', manuallyConfirmedAt: '2026-11-06T10:00:00Z' });
+
+    expect(firstItem(details([manual])).statusAction).toEqual({ label: 'Desfazer', isUndo: true });
+    expect(firstItem(details([plannedEntry({ status: 'RECONCILED' })])).statusAction).toBeNull();
+    expect(firstItem(details([], [transaction({})])).statusAction).toBeNull();
+  });
+
+  it('tells when the item is in a statement still open', () => {
+    expect(firstItem(details([], [transaction({ isInvoiceOpen: true })])).statusLabel).toBe('Na fatura em aberto');
+    expect(firstItem(details([], [transaction({})])).statusLabel).toBe('Pago');
+  });
+
+  it('removes an entry according to where it came from', () => {
+    const removalOf = (overrides: Partial<PlannedEntry>) => firstItem(details([plannedEntry(overrides)])).editTarget.removal;
+
+    expect(removalOf({})).toBe('DELETE');
+    expect(removalOf({ templateId: 'template-1' })).toBe('CANCEL');
+    expect(removalOf({ sourceBatchId: 'batch-1' })).toBeNull();
   });
 
   it('only lets entries that were typed in be edited as a whole', () => {
-    const [typed, fromStatement] = formatCategoryDetails(
-      details([plannedEntry({}), plannedEntry({ id: 'entry-2', sourceBatchId: 'batch-1' })])
-    ).plannedItems;
-
-    expect(typed.editTarget.plannedEntry).not.toBeNull();
-    expect(fromStatement.editTarget.plannedEntry).toBeNull();
+    expect(firstItem(details([plannedEntry({})])).editTarget.plannedEntry).not.toBeNull();
+    expect(firstItem(details([plannedEntry({ sourceBatchId: 'batch-1' })])).editTarget.plannedEntry).toBeNull();
   });
 
-  it('shows an imported transaction by merchant name, with its date and payment method', () => {
-    const [item] = formatCategoryDetails(
-      details([], [transaction({ merchantName: 'Mercado Central', paymentMethod: 'CREDIT_CARD' })])
-    ).transactionItems;
+  it('shows an imported transaction by merchant name and keeps the day of the statement', () => {
+    const item = firstItem(details([], [transaction({ merchantName: 'Mercado Central' })]));
 
-    expect(item.title).toBe('Mercado Central');
-    expect(item.date).toMatch(/^\d{2}\/\d{2}\/\d{4} · Cartão de crédito$/);
-    expect(item.editTarget).toMatchObject({
-      source: 'IMPORTED',
-      removal: 'REMOVE_IMPORTED',
-      description: 'PAG*MERCADO',
-      plannedEntry: null,
-    });
+    expect(item).toMatchObject({ title: 'Mercado Central', dateLabel: '03/11/2026' });
+    expect(item.registered.label).toBe('Data da importação');
+    expect(item.editTarget).toMatchObject({ source: 'IMPORTED', removal: 'REMOVE_IMPORTED', description: 'PAG*MERCADO', plannedEntry: null });
   });
 
   it('gives a purchase without a category no category id to edit', () => {
-    const [item] = formatCategoryDetails(
-      details([], [transaction({})], { categoryId: UNCATEGORIZED_CATEGORY_ID })
-    ).transactionItems;
-
+    const item = firstItem(details([], [transaction({})], { categoryId: UNCATEGORIZED_CATEGORY_ID }));
     expect(item.editTarget.categoryId).toBeNull();
   });
 });

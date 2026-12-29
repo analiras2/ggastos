@@ -200,11 +200,17 @@ Objetivo:
 - explicar por que a categoria está acima ou abaixo do esperado.
 
 Estrutura:
-- header com nome da categoria;
-- números principais da categoria;
-- abas ou seções para `Planejado` e `Realizado`;
-- lista cronológica de itens;
+- cabeçalho na cor da categoria: tipo (Despesa, Receita, Investimento), ícone, nome e fechar; o texto fica preto
+  ou branco, o que for legível sobre a cor;
+- menu ⋮ abre "Editar categoria" (nome, ícone, cor); só aparece nas categorias pessoais;
+- seletor de mês, que troca também o mês da tela inicial;
+- `Pendente` com o total: vencimento, "faltam N dias" ou "N dias de atraso" em vermelho, valor a pagar/receber;
+- `Já pago` / `Já recebido` / `Já investido` com o total, do mais recente ao mais antigo, valor em cinza;
+- estorno aparece negativo e desconta do total; lançamento conciliado com a fatura aparece uma vez só, pelo item da fatura;
 - estado vazio claro.
+
+Tocar em um lançamento abre o detalhe dele: data do cadastro (ou da importação), situação com `Já paguei` /
+`Desfazer`, os dados que existirem e, no fim, `Excluir` e `Editar`. Campo sem valor não aparece.
 
 ### 6. Revisão / conciliação
 Objetivo:
