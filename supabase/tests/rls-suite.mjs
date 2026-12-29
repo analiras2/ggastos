@@ -6,7 +6,8 @@
 //   2. RPCs (`get_month_dashboard`, `generate_planned_entries`, `get_annual_summary` if present)
 //      only ever reflect the calling user's own data.
 //   3. Edge Functions validate resource ownership before acting on foreign ids.
-//   4. `categories` is the one deliberately GLOBAL, shared-read table — both users must see it.
+//   4. `categories` mixes shared rows (no owner, read-only for everyone) with personal rows, which
+//      only their owner can see or change.
 //
 // Run against a local Supabase stack:
 //   supabase start
@@ -111,6 +112,13 @@ async function restPatch(token, path, payload) {
       Prefer: "return=representation",
     },
     body: JSON.stringify(payload),
+  });
+}
+
+async function restDelete(token, path) {
+  return httpJson(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method: "DELETE",
+    headers: { ...authHeaders(token), Prefer: "return=representation" },
   });
 }
 
@@ -270,6 +278,9 @@ async function seedFixturesForUserA(request, userAId, userBId) {
 
   return {
     month,
+    expenseRoot,
+    salaryCategory,
+    housingCategory,
     connection,
     account,
     transaction,
@@ -288,6 +299,20 @@ function assert(condition, message) {
   if (!condition) {
     throw new Error(message);
   }
+}
+
+const SHARED_CATEGORY_CODES = ["expense", "income", "investment", "transfer"];
+
+// Postgres "insufficient privilege", which is what a row-level security refusal returns. Checking it
+// keeps a write that fails for another reason (a missing field, say) from passing as "blocked".
+const RLS_VIOLATION_CODE = "42501";
+
+function assertBlockedByRls(response, action) {
+  assert(!response.ok, `expected ${action} to be rejected, got ${response.status}`);
+  assert(
+    response.body?.code === RLS_VIOLATION_CODE,
+    `expected ${action} to be rejected by RLS, got ${response.status}: ${JSON.stringify(response.body)}`,
+  );
 }
 
 const OWNER_SCOPED_TABLES = [
@@ -449,38 +474,80 @@ function buildTests({ userA, userB, fixtures }) {
     },
   });
 
-  // --- 4. categories: the one deliberately GLOBAL, shared-read table -------
+  // --- 4. categories: shared rows for everyone, personal rows for the owner -
+  const listCategories = async (user) => {
+    const response = await restGet(user.accessToken, "categories?select=id,code,name,user_id");
+    assert(response.ok, `expected 200 reading categories, got ${response.status}: ${JSON.stringify(response.body)}`);
+    return response.body;
+  };
+  const newCategory = (label, ownerId) => ({
+    code: `rls-${label}-${Date.now()}`,
+    name: `RLS ${label}`,
+    impact_type: "EXPENSE",
+    parent_id: fixtures.expenseRoot.id,
+    user_id: ownerId,
+  });
+
   tests.push({
-    name: "categories: user A and user B both see the same full, non-empty category list",
+    name: "categories: both users see the same shared categories",
     run: async () => {
-      const [responseA, responseB] = await Promise.all([
-        restGet(userA.accessToken, "categories?select=id,code"),
-        restGet(userB.accessToken, "categories?select=id,code"),
-      ]);
-      assert(responseA.ok, `expected 200 reading categories as user A, got ${responseA.status}`);
-      assert(responseB.ok, `expected 200 reading categories as user B, got ${responseB.status}`);
-      assert(responseA.body.length > 0, "expected categories list to be non-empty");
-      assert(
-        responseA.body.length === responseB.body.length,
-        `expected identical category counts for both users, got A=${responseA.body.length} B=${responseB.body.length}`,
-      );
-      const codesA = new Set(responseA.body.map((row) => row.code));
-      assert(codesA.has("salary"), "expected seeded category code 'salary' to be visible");
-      assert(codesA.has("housing"), "expected seeded category code 'housing' to be visible");
-      const codesB = new Set(responseB.body.map((row) => row.code));
-      assert(codesA.size === codesB.size && [...codesA].every((code) => codesB.has(code)), "expected both users to see the exact same set of category codes");
+      for (const user of [userA, userB]) {
+        const rows = await listCategories(user);
+        const sharedCodes = rows.filter((row) => row.user_id === null).map((row) => row.code).sort();
+        assert(
+          JSON.stringify(sharedCodes) === JSON.stringify(SHARED_CATEGORY_CODES),
+          `expected shared categories ${SHARED_CATEGORY_CODES}, got ${sharedCodes}`,
+        );
+      }
     },
   });
 
   tests.push({
-    name: "categories: user B cannot write to the globally-readable table",
+    name: "categories: user A sees their personal categories and user B does not",
     run: async () => {
-      const response = await restPost(userB.accessToken, "categories", {
-        code: `rls-test-should-fail-${Date.now()}`,
-        name: "Should not be allowed",
-        impact_type: "EXPENSE",
-      });
-      assert(!response.ok, `expected categories insert by a regular user to be rejected, got ${response.status}`);
+      const personalIds = [fixtures.salaryCategory.id, fixtures.housingCategory.id];
+      const idsOfA = (await listCategories(userA)).map((row) => row.id);
+      assert(personalIds.every((id) => idsOfA.includes(id)), "expected user A to see their own personal categories");
+
+      const foreignRows = (await listCategories(userB)).filter((row) => row.user_id !== null && row.user_id !== userB.userId);
+      assert(foreignRows.length === 0, `expected user B to see no one else's categories, got ${foreignRows.length}`);
+    },
+  });
+
+  tests.push({
+    name: "categories: user B can create a personal category, but not a shared one or one owned by user A",
+    run: async () => {
+      const own = await restPost(userB.accessToken, "categories", newCategory("own", userB.userId));
+      assert(own.ok, `expected user B to create their own category, got ${own.status}: ${JSON.stringify(own.body)}`);
+
+      const shared = await restPost(userB.accessToken, "categories", newCategory("shared", null));
+      assertBlockedByRls(shared, "creating a shared category");
+
+      const foreign = await restPost(userB.accessToken, "categories", newCategory("foreign", userA.userId));
+      assertBlockedByRls(foreign, "creating a category for user A");
+    },
+  });
+
+  tests.push({
+    name: "categories: user B cannot change shared categories, nor change or delete user A's",
+    run: async () => {
+      // RLS hides the rows from the write, so the API answers with an empty list instead of an error.
+      const { expenseRoot, housingCategory } = fixtures;
+      const before = await listCategories(userA);
+      const attempts = [
+        ["renaming a shared category", await restPatch(userB.accessToken, `categories?id=eq.${expenseRoot.id}`, { name: "RLS renamed" })],
+        ["renaming user A's category", await restPatch(userB.accessToken, `categories?id=eq.${housingCategory.id}`, { name: "RLS renamed" })],
+        ["deleting user A's category", await restDelete(userB.accessToken, `categories?id=eq.${housingCategory.id}`)],
+      ];
+      for (const [action, response] of attempts) {
+        assert(
+          response.ok && response.body.length === 0,
+          `expected ${action} to touch no rows, got ${response.status}: ${JSON.stringify(response.body)}`,
+        );
+      }
+
+      const byId = (rows) => JSON.stringify([...rows].sort((left, right) => left.id.localeCompare(right.id)));
+      assert(byId(await listCategories(userA)) === byId(before), "expected user A's category list to stay the same");
     },
   });
 
