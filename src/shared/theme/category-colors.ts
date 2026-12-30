@@ -20,6 +20,9 @@ const HASH_MULTIPLIER = 31;
 const INK_ON_LIGHT = '#000000';
 const INK_ON_DARK = '#FFFFFF';
 const LIGHT_BACKGROUND_BRIGHTNESS = 0.6;
+const PALE_ON_WHITE_BRIGHTNESS = 0.7;
+// About 12% opacity.
+const SOFT_ALPHA_HEX = '1F';
 const BYTE_MAX = 255;
 
 export function categoryColor(categoryId: string): string {
@@ -30,11 +33,24 @@ export function categoryColor(categoryId: string): string {
   return CATEGORY_COLORS[hash];
 }
 
+function brightnessOf(hexColor: string): number {
+  const red = parseInt(hexColor.slice(1, 3), 16);
+  const green = parseInt(hexColor.slice(3, 5), 16);
+  const blue = parseInt(hexColor.slice(5, 7), 16);
+  return (0.299 * red + 0.587 * green + 0.114 * blue) / BYTE_MAX;
+}
+
 // Icon color that stays readable on top of a category color (light or dark).
 export function categoryIconColor(backgroundColor: string): string {
-  const red = parseInt(backgroundColor.slice(1, 3), 16);
-  const green = parseInt(backgroundColor.slice(3, 5), 16);
-  const blue = parseInt(backgroundColor.slice(5, 7), 16);
-  const brightness = (0.299 * red + 0.587 * green + 0.114 * blue) / BYTE_MAX;
-  return brightness > LIGHT_BACKGROUND_BRIGHTNESS ? INK_ON_LIGHT : INK_ON_DARK;
+  return brightnessOf(backgroundColor) > LIGHT_BACKGROUND_BRIGHTNESS ? INK_ON_LIGHT : INK_ON_DARK;
+}
+
+// The category color itself on a white background, or black when it is too pale to read there.
+export function categoryColorOnWhite(color: string): string {
+  return brightnessOf(color) > PALE_ON_WHITE_BRIGHTNESS ? INK_ON_LIGHT : color;
+}
+
+// "#RRGGBB" -> "#RRGGBBAA": a light tint for tracks and secondary bars.
+export function softCategoryColor(color: string): string {
+  return `${color}${SOFT_ALPHA_HEX}`;
 }

@@ -34,7 +34,7 @@ export function CategorizeTransactionSheet({ transaction, onClose }: CategorizeT
     <SheetModal
       title="Categorizar lançamento"
       subtitle={bank ? BANK_NAMES[bank] : undefined}
-      subtitleColor={bank ? BANK_COLORS[bank] : undefined}
+      subtitleStyle={bank ? { color: BANK_COLORS[bank] } : undefined}
       onClose={onClose}
     >
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>

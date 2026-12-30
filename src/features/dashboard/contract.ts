@@ -66,6 +66,7 @@ export const categoryDetailsSchema = z.object({
       // Set when the entry was planned by a statement import (its installments), not typed in.
       sourceBatchId: z.string().nullable().default(null),
       templateId: z.string().nullable().default(null),
+      createdAt: z.string(),
     })
   ),
   importedTransactions: z.array(
@@ -74,8 +75,12 @@ export const categoryDetailsSchema = z.object({
       // Title given by the user; the description stays as the bank wrote it.
       customTitle: z.string().nullable().default(null),
       description: z.string(),
+      // Negative when it reduces the total, such as a refund.
       amountCents: centsSchema,
+      // The item belongs to a card statement that has not been paid yet.
+      isInvoiceOpen: z.boolean().default(false),
       postedAt: z.string(),
+      createdAt: z.string(),
       merchantName: z.string().nullable(),
       paymentMethod: z.string().nullable().default(null),
       tags: z.array(z.string()).default([]),

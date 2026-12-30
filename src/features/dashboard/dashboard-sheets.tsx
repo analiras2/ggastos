@@ -9,8 +9,6 @@ type DashboardSheetsProps = { viewModel: DashboardViewModel };
 
 // Every full-screen sheet the month tab can open, driven by the dashboard view-model.
 export function DashboardSheets({ viewModel: vm }: DashboardSheetsProps) {
-  const { categoryDetails } = vm;
-
   return (
     <>
       <MonthSearchSheet
@@ -21,12 +19,9 @@ export function DashboardSheets({ viewModel: vm }: DashboardSheetsProps) {
       />
 
       <CategoryDetailsSheet
-        visible={categoryDetails.visible}
-        isLoading={categoryDetails.isLoading}
-        isError={categoryDetails.isError}
-        details={categoryDetails.details}
-        togglingEntryId={categoryDetails.togglingEntryId}
-        onToggleEntryStatus={categoryDetails.onToggleEntryStatus}
+        panel={vm.categoryDetails}
+        monthKey={vm.monthKey}
+        onSelectMonth={vm.handleSelectMonth}
         onClose={vm.handleCloseCategoryDetails}
       />
 

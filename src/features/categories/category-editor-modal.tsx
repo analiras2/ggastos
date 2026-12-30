@@ -2,40 +2,40 @@ import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-nati
 
 import { Button } from '@/shared/ui/core/button';
 import { GgastosColors, GgastosRadius, GgastosSpacing, GgastosType } from '@/shared/theme/ggastos-theme';
-import { CategoryAppearancePicker } from '@/features/categories';
-import type { CategoryManagementViewModel } from '@/features/settings/use-category-management-view-model';
+import { CategoryAppearancePicker } from '@/features/categories/category-appearance-picker';
+import type { CategoryEditor } from '@/features/categories/use-category-editor';
 
-export function CategoryEditorModal({ viewModel }: { viewModel: CategoryManagementViewModel }) {
-  const { editingCategory, editingName, isSaving } = viewModel;
+export function CategoryEditorModal({ editor }: { editor: CategoryEditor }) {
+  const { editingCategory, editingName, isSaving } = editor;
   const isActive = editingCategory?.isActive;
 
   return (
-    <Modal visible={editingCategory !== null} transparent animationType="fade" onRequestClose={viewModel.closeEditor}>
+    <Modal visible={editingCategory !== null} transparent animationType="fade" onRequestClose={editor.closeEditor}>
       <ScrollView contentContainerStyle={styles.overlay} style={styles.overlayScroll}>
         <View style={styles.editor}>
           <Text style={styles.title}>Editar categoria</Text>
-          <TextInput style={styles.input} value={editingName} onChangeText={viewModel.setEditingName} autoFocus />
+          <TextInput style={styles.input} value={editingName} onChangeText={editor.setEditingName} autoFocus />
           <CategoryAppearancePicker
             name={editingName}
-            icon={viewModel.editingIcon}
-            color={viewModel.editingColor}
-            onChangeIcon={viewModel.setEditingIcon}
-            onChangeColor={viewModel.setEditingColor}
+            icon={editor.editingIcon}
+            color={editor.editingColor}
+            onChangeIcon={editor.setEditingIcon}
+            onChangeColor={editor.setEditingColor}
           />
           <Text style={styles.helper}>Ocultar mantém os lançamentos já classificados no histórico.</Text>
-          {viewModel.actionErrorMessage ? <Text style={styles.error}>{viewModel.actionErrorMessage}</Text> : null}
-          <Button fullWidth disabled={isSaving || !editingName.trim()} onPress={viewModel.save}>
+          {editor.actionErrorMessage ? <Text style={styles.error}>{editor.actionErrorMessage}</Text> : null}
+          <Button fullWidth disabled={isSaving || !editingName.trim()} onPress={editor.save}>
             {isSaving ? 'Salvando...' : 'Salvar'}
           </Button>
           <Button
             fullWidth
             variant={isActive ? 'danger' : 'secondary'}
             disabled={isSaving}
-            onPress={viewModel.toggleVisibility}
+            onPress={editor.toggleVisibility}
           >
             {isActive ? 'Ocultar categoria' : 'Exibir novamente'}
           </Button>
-          <Button fullWidth variant="ghost" onPress={viewModel.closeEditor}>
+          <Button fullWidth variant="ghost" onPress={editor.closeEditor}>
             Cancelar
           </Button>
         </View>
